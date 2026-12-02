@@ -1,0 +1,16 @@
+// Squircle shape for agent avatars: override border-radius per size
+.agentAvatarLarge {
+  border-radius: 16px;
+}
+
+.agentAvatarMedium {
+  border-radius: 11px;
+}
+
+.agentAvatarSmall {
+  border-radius: 10px;
+}
+
+.agentAvatarXs {
+  border-radius: 7px;
+}
