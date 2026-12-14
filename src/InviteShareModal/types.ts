@@ -30,6 +30,7 @@ export type AvatarColor =
 export type ShareUseCase =
   | "workspace"
   | "board"
+  | "dataset"
   | "dashboard"
   | "doc"
   | "project"
@@ -48,6 +49,15 @@ export type TabsMode = "no-tabs" | "with-tabs";
 export type ListVariant = "max-no-scroll" | "with-scroll" | "empty";
 /** General access row: no role control, readonly role badge, or editable role dropdown. */
 export type GeneralAccessRoleMode = "none" | "readonly" | "editable";
+/**
+ * Asset privacy type for General access copy/options:
+ * - main: open to the whole account
+ * - private: only invited people
+ * - shareable: can include guests from outside the account
+ */
+export type AssetPrivacyType = "main" | "private" | "shareable";
+/** Where the Copy link control sits in the modal. */
+export type CopyLinkPosition = "footer" | "header";
 
 /** Independent footer access extras (playground toggles). */
 export type AccessFooterToggles = {
@@ -69,6 +79,8 @@ export interface Person {
   photoUrl?: string;
   role: PersonRole;
   isYou?: boolean;
+  /** Pending admin approval after “Request to invite”. */
+  isRequested?: boolean;
 }
 
 export interface Agent {
@@ -127,6 +139,13 @@ export interface InviteShareModalProps {
    * - editable: Vibe Dropdown to change role
    */
   generalAccessRoleMode?: GeneralAccessRoleMode;
+  /**
+   * Asset privacy type — drives General access label (and options when needed).
+   * Defaults to private (current restricted copy).
+   */
+  assetPrivacyType?: AssetPrivacyType;
+  /** Place Copy link in the footer (default) or top-right header. */
+  copyLinkPosition?: CopyLinkPosition;
   /**
    * Simulated browser viewport height in px.
    * Modal height is always 80% of this value.
@@ -224,6 +243,7 @@ export const SHARE_USE_CASE_OPTIONS: {
 }[] = [
   { value: "workspace", label: "Workspace", areaLabel: "workspace" },
   { value: "board", label: "Board", areaLabel: "board" },
+  { value: "dataset", label: "Dataset", areaLabel: "dataset" },
   { value: "dashboard", label: "Dashboard", areaLabel: "dashboard" },
   { value: "doc", label: "Doc", areaLabel: "doc" },
   { value: "project", label: "Project", areaLabel: "project" },
@@ -234,7 +254,24 @@ export const SHARE_USE_CASE_OPTIONS: {
   { value: "vibe-app", label: "Vibe App", areaLabel: "Vibe App" },
   { value: "workflow", label: "Workflow", areaLabel: "workflow" },
   { value: "agent", label: "Agent", areaLabel: "agent" },
-  { value: "notetaker", label: "Notetaker", areaLabel: "Notetaker" },
+  { value: "notetaker", label: "NoteTaker", areaLabel: "meeting" },
+];
+
+export const ASSET_PRIVACY_TYPE_OPTIONS: {
+  value: AssetPrivacyType;
+  label: string;
+}[] = [
+  { value: "main", label: "Main" },
+  { value: "private", label: "Private" },
+  { value: "shareable", label: "Shareable" },
+];
+
+export const COPY_LINK_POSITION_OPTIONS: {
+  value: CopyLinkPosition;
+  label: string;
+}[] = [
+  { value: "footer", label: "Footer" },
+  { value: "header", label: "Header" },
 ];
 
 export function shareAreaLabel(useCase: ShareUseCase): string {
@@ -273,6 +310,11 @@ export const SHARE_USE_CASE_VARIANT_DEFAULTS: Record<
     generalAccessRoleMode: "none",
   },
   board: {
+    ...ACCESS_GENERAL_ONLY,
+    tabsMode: "no-tabs",
+    generalAccessRoleMode: "editable",
+  },
+  dataset: {
     ...ACCESS_GENERAL_ONLY,
     tabsMode: "no-tabs",
     generalAccessRoleMode: "editable",
@@ -323,13 +365,13 @@ export const SHARE_USE_CASE_VARIANT_DEFAULTS: Record<
     generalAccessRoleMode: "none",
   },
   agent: {
-    ...ACCESS_GENERAL_AND_PUBLIC,
+    ...ACCESS_GENERAL_ONLY,
     showAddToDirectory: true,
     tabsMode: "no-tabs",
     generalAccessRoleMode: "none",
   },
   notetaker: {
-    ...ACCESS_GENERAL_AND_PUBLIC,
+    ...ACCESS_GENERAL_ONLY,
     showExport: true,
     tabsMode: "with-tabs",
     generalAccessRoleMode: "editable",

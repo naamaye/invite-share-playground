@@ -3,6 +3,8 @@ export { default as InviteShareModal } from "./InviteShareModal";
 export type {
   AccessFooterMode,
   AccessFooterToggles,
+  AssetPrivacyType,
+  CopyLinkPosition,
   GeneralAccessRoleMode,
   InviteShareModalProps,
   ListVariant,
@@ -12,6 +14,8 @@ export type {
   TabsMode,
 } from "./types";
 export {
+  ASSET_PRIVACY_TYPE_OPTIONS,
+  COPY_LINK_POSITION_OPTIONS,
   SCREEN_HEIGHT_OPTIONS,
   SHARE_USE_CASE_OPTIONS,
   SHARE_USE_CASE_VARIANT_DEFAULTS,

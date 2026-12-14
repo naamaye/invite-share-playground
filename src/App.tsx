@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Button, ButtonGroup, Toggle } from "@vibe/core";
 import InviteShareModal from "./InviteShareModal";
 import {
+  AssetPrivacyType,
+  CopyLinkPosition,
   GeneralAccessRoleMode,
   ListVariant,
   SCREEN_HEIGHT_OPTIONS,
@@ -11,7 +13,10 @@ import {
   TabsMode,
   variantsForUseCase,
 } from "./InviteShareModal/types";
+import { PRODUCTION_SCREENSHOTS } from "./productionAssets";
 import styles from "./playground.module.scss";
+
+type ViewMode = "live" | "compare";
 
 type PlaygroundState = {
   useCase: ShareUseCase;
@@ -22,22 +27,31 @@ type PlaygroundState = {
   tabsMode: TabsMode;
   listVariant: ListVariant;
   generalAccessRoleMode: GeneralAccessRoleMode;
+  assetPrivacyType: AssetPrivacyType;
+  copyLinkPosition: CopyLinkPosition;
   screenHeight: ScreenHeight;
   showScreenBackground: boolean;
+  viewMode: ViewMode;
 };
 
 const USE_CASE_VALUES = new Set(SHARE_USE_CASE_OPTIONS.map(o => o.value));
 const TABS_VALUES = new Set(["no-tabs", "with-tabs"]);
 const LIST_VALUES = new Set(["max-no-scroll", "with-scroll", "empty"]);
 const ROLE_VALUES = new Set(["none", "readonly", "editable"]);
+const ASSET_PRIVACY_VALUES = new Set(["main", "private", "shareable"]);
+const COPY_LINK_VALUES = new Set(["footer", "header"]);
 const SCREEN_VALUES = new Set([720, 800, 900, 1080]);
+const VIEW_VALUES = new Set(["live", "compare"]);
 
 const DEFAULT_STATE: PlaygroundState = {
   useCase: "workspace",
   ...variantsForUseCase("workspace"),
   listVariant: "max-no-scroll",
+  assetPrivacyType: "private",
+  copyLinkPosition: "footer",
   screenHeight: 720,
-  showScreenBackground: true,
+  showScreenBackground: false,
+  viewMode: "live",
 };
 
 function parseBool(value: string | null, fallback: boolean): boolean {
@@ -57,8 +71,11 @@ function readStateFromUrl(): PlaygroundState {
   const tabsModeRaw = params.get("tabsMode");
   const listVariantRaw = params.get("listVariant");
   const roleRaw = params.get("generalAccessRoleMode");
+  const assetPrivacyRaw = params.get("assetPrivacyType");
+  const copyLinkRaw = params.get("copyLinkPosition");
   const screenRaw = params.get("screenHeight");
   const screenHeight = screenRaw ? Number(screenRaw) : DEFAULT_STATE.screenHeight;
+  const viewModeRaw = params.get("viewMode");
 
   return {
     useCase,
@@ -78,6 +95,14 @@ function readStateFromUrl(): PlaygroundState {
       roleRaw && ROLE_VALUES.has(roleRaw)
         ? (roleRaw as GeneralAccessRoleMode)
         : defaults.generalAccessRoleMode,
+    assetPrivacyType:
+      assetPrivacyRaw && ASSET_PRIVACY_VALUES.has(assetPrivacyRaw)
+        ? (assetPrivacyRaw as AssetPrivacyType)
+        : DEFAULT_STATE.assetPrivacyType,
+    copyLinkPosition:
+      copyLinkRaw && COPY_LINK_VALUES.has(copyLinkRaw)
+        ? (copyLinkRaw as CopyLinkPosition)
+        : DEFAULT_STATE.copyLinkPosition,
     screenHeight: SCREEN_VALUES.has(screenHeight)
       ? (screenHeight as ScreenHeight)
       : DEFAULT_STATE.screenHeight,
@@ -85,6 +110,10 @@ function readStateFromUrl(): PlaygroundState {
       params.get("showScreenBackground"),
       DEFAULT_STATE.showScreenBackground
     ),
+    viewMode:
+      viewModeRaw && VIEW_VALUES.has(viewModeRaw)
+        ? (viewModeRaw as ViewMode)
+        : DEFAULT_STATE.viewMode,
   };
 }
 
@@ -98,32 +127,14 @@ function stateToSearchParams(state: PlaygroundState): URLSearchParams {
   params.set("tabsMode", state.tabsMode);
   params.set("listVariant", state.listVariant);
   params.set("generalAccessRoleMode", state.generalAccessRoleMode);
+  params.set("assetPrivacyType", state.assetPrivacyType);
+  params.set("copyLinkPosition", state.copyLinkPosition);
   params.set("screenHeight", String(state.screenHeight));
   params.set("showScreenBackground", String(state.showScreenBackground));
+  params.set("viewMode", state.viewMode);
   return params;
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const input = document.createElement("textarea");
-      input.value = text;
-      input.setAttribute("readonly", "");
-      input.style.position = "fixed";
-      input.style.left = "-9999px";
-      document.body.appendChild(input);
-      input.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(input);
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
 
 const USE_CASE_OPTIONS = SHARE_USE_CASE_OPTIONS.map(option => ({
   value: option.value,
@@ -156,11 +167,39 @@ const GENERAL_ACCESS_ROLE_OPTIONS = [
   { value: "editable", text: "Editable", tooltipContent: "Role dropdown, editable" },
 ];
 
+const ASSET_PRIVACY_OPTIONS = [
+  { value: "main", text: "Main", tooltipContent: "Open to the whole account" },
+  { value: "private", text: "Private", tooltipContent: "Only invited people" },
+  {
+    value: "shareable",
+    text: "Shareable",
+    tooltipContent: "Can include guests from outside the account",
+  },
+];
+
+const COPY_LINK_OPTIONS = [
+  { value: "footer", text: "Footer", tooltipContent: "Copy link in the modal footer (default)" },
+  {
+    value: "header",
+    text: "Header",
+    tooltipContent: "Copy link in the top-right next to close",
+  },
+];
+
 const SCREEN_OPTIONS = SCREEN_HEIGHT_OPTIONS.map(option => ({
   value: String(option.value),
   text: String(option.value),
   tooltipContent: `${option.value}px · ${option.note}`,
 }));
+
+const VIEW_OPTIONS = [
+  { value: "live", text: "Live", tooltipContent: "Interactive new design only" },
+  {
+    value: "compare",
+    text: "Compare",
+    tooltipContent: "Production original side by side with the new design",
+  },
+];
 
 const AccessToggle = ({
   label,
@@ -185,7 +224,6 @@ const AccessToggle = ({
 
 export default function App() {
   const [state, setState] = useState<PlaygroundState>(() => readStateFromUrl());
-  const [linkCopied, setLinkCopied] = useState(false);
 
   const patch = useCallback((partial: Partial<PlaygroundState>) => {
     setState(current => ({ ...current, ...partial }));
@@ -206,19 +244,6 @@ export default function App() {
 
   const resetVariants = () => {
     patch(variantsForUseCase(state.useCase));
-  };
-
-  const shareUrl = useMemo(() => {
-    const url = new URL(window.location.href);
-    url.search = stateToSearchParams(state).toString();
-    return url.toString();
-  }, [state]);
-
-  const copyShareableLink = async () => {
-    const ok = await copyText(shareUrl);
-    if (!ok) return;
-    setLinkCopied(true);
-    window.setTimeout(() => setLinkCopied(false), 2000);
   };
 
   return (
@@ -275,6 +300,28 @@ export default function App() {
             />
           </div>
           <div className={styles.control}>
+            <span className={styles.controlLabel}>Asset type</span>
+            <ButtonGroup
+              value={state.assetPrivacyType}
+              options={ASSET_PRIVACY_OPTIONS}
+              onSelect={value => patch({ assetPrivacyType: value as AssetPrivacyType })}
+              groupAriaLabel="Asset privacy type"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>Copy link</span>
+            <ButtonGroup
+              value={state.copyLinkPosition}
+              options={COPY_LINK_OPTIONS}
+              onSelect={value => patch({ copyLinkPosition: value as CopyLinkPosition })}
+              groupAriaLabel="Copy link position"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
+          <div className={styles.control}>
             <span className={styles.controlLabel}>List</span>
             <ButtonGroup
               value={state.listVariant}
@@ -296,24 +343,93 @@ export default function App() {
               kind="secondary"
             />
           </div>
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>View</span>
+            <ButtonGroup
+              value={state.viewMode}
+              options={VIEW_OPTIONS}
+              onSelect={value => patch({ viewMode: value as ViewMode })}
+              groupAriaLabel="Playground view mode"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
         </div>
       </div>
 
       <div className={styles.workspace}>
-        <div className={styles.stage}>
-          <InviteShareModal
-            useCase={state.useCase}
-            showGeneralAccess={state.showGeneralAccess}
-            showPublicLink={state.showPublicLink}
-            showAddToDirectory={state.showAddToDirectory}
-            showExport={state.showExport}
-            tabsMode={state.tabsMode}
-            listVariant={state.listVariant}
-            generalAccessRoleMode={state.generalAccessRoleMode}
-            screenHeight={state.screenHeight}
-            showEnvironment={state.showScreenBackground}
-          />
-        </div>
+        {state.viewMode === "compare" ? (
+          <div className={styles.compareStage}>
+            <div className={styles.compareColumn}>
+              <div className={styles.compareHeader}>
+                <p className={styles.compareTitle}>Production</p>
+                <p className={styles.compareSubtitle}>
+                  Current invite / share for{" "}
+                  {SHARE_USE_CASE_OPTIONS.find(o => o.value === state.useCase)?.label ??
+                    state.useCase}
+                </p>
+              </div>
+              <div className={styles.comparePanel}>
+                {PRODUCTION_SCREENSHOTS[state.useCase] ? (
+                  <img
+                    className={styles.productionImage}
+                    src={PRODUCTION_SCREENSHOTS[state.useCase]!.src}
+                    alt={`Production ${state.useCase} invite modal`}
+                  />
+                ) : (
+                  <p className={styles.productionEmpty}>
+                    No production screenshot mapped for this use case yet.
+                  </p>
+                )}
+              </div>
+              {PRODUCTION_SCREENSHOTS[state.useCase]?.note ? (
+                <p className={styles.compareSubtitle}>
+                  {PRODUCTION_SCREENSHOTS[state.useCase]!.note}
+                </p>
+              ) : null}
+            </div>
+
+            <div className={styles.compareColumn}>
+              <div className={styles.compareHeader}>
+                <p className={styles.compareTitle}>New design</p>
+                <p className={styles.compareSubtitle}>Live playground prototype</p>
+              </div>
+              <div className={`${styles.comparePanel} ${styles.comparePanelLive}`}>
+                <InviteShareModal
+                  useCase={state.useCase}
+                  showGeneralAccess={state.showGeneralAccess}
+                  showPublicLink={state.showPublicLink}
+                  showAddToDirectory={state.showAddToDirectory}
+                  showExport={state.showExport}
+                  tabsMode={state.tabsMode}
+                  listVariant={state.listVariant}
+                  generalAccessRoleMode={state.generalAccessRoleMode}
+                  assetPrivacyType={state.assetPrivacyType}
+                  copyLinkPosition={state.copyLinkPosition}
+                  screenHeight={state.screenHeight}
+                  showEnvironment={state.showScreenBackground}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.stage}>
+            <InviteShareModal
+              useCase={state.useCase}
+              showGeneralAccess={state.showGeneralAccess}
+              showPublicLink={state.showPublicLink}
+              showAddToDirectory={state.showAddToDirectory}
+              showExport={state.showExport}
+              tabsMode={state.tabsMode}
+              listVariant={state.listVariant}
+              generalAccessRoleMode={state.generalAccessRoleMode}
+              assetPrivacyType={state.assetPrivacyType}
+              copyLinkPosition={state.copyLinkPosition}
+              screenHeight={state.screenHeight}
+              showEnvironment={state.showScreenBackground}
+            />
+          </div>
+        )}
 
         <aside
           className={styles.useCaseRail}
@@ -329,14 +445,6 @@ export default function App() {
               onClick={resetVariants}
             >
               Reset variants
-            </Button>
-            <Button
-              kind="secondary"
-              size="small"
-              className={styles.shareButton}
-              onClick={copyShareableLink}
-            >
-              {linkCopied ? "Link copied" : "Copy shareable link"}
             </Button>
             <AccessToggle
               label="Screen background"

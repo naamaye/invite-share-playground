@@ -34,8 +34,7 @@
   gap: 8px;
 }
 
-.resetButton,
-.shareButton {
+.resetButton {
   align-self: stretch;
   flex-shrink: 0;
 }
@@ -113,4 +112,88 @@
   min-width: 0;
   overflow: visible;
   padding-bottom: 24px;
+}
+
+.compareStage {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+
+.compareColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.compareHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.compareTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--primary-text-color, #323338);
+}
+
+.compareSubtitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.comparePanel {
+  background: var(--primary-background-color, #fff);
+  border: 1px solid var(--ui-border-color, #c3c6d4);
+  border-radius: 12px;
+  overflow: auto;
+  max-height: min(85vh, 920px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.comparePanelLive {
+  background: transparent;
+  border: none;
+  padding: 0;
+  overflow: visible;
+  max-height: none;
+  justify-content: flex-start;
+}
+
+.productionImage {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.productionEmpty {
+  margin: 48px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--secondary-text-color, #676879);
+}
+
+@media (max-width: 1100px) {
+  .compareStage {
+    grid-template-columns: 1fr;
+  }
 }

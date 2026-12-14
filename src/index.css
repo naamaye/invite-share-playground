@@ -4,6 +4,20 @@
 @import "@fontsource/figtree/600.css";
 @import "@fontsource/figtree/700.css";
 
+/* Match Storybook preview-head: vibe components assume border-box sizing. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --font-family: Figtree, Roboto, "Noto Sans Hebrew", "Noto Kufi Arabic", "Noto Sans JP",
+    sans-serif;
+  --title-font-family: Poppins, Roboto, "Noto Sans Hebrew", "Noto Kufi Arabic", "Noto Sans JP",
+    sans-serif;
+}
+
 html,
 body,
 #root {
@@ -12,7 +26,7 @@ body,
 }
 
 body {
-  font-family: Figtree, "Figtree Fallback", sans-serif;
+  font-family: var(--font-family);
   background: var(--allgrey-background-color, #f6f7fb);
   color: var(--primary-text-color, #323338);
 }

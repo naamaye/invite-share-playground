@@ -13,9 +13,17 @@ yarn dev
 
 Opens at http://localhost:5175
 
-## Shareable URLs
+## Share with monday
 
-Playground state is stored in the query string. Use **Copy shareable link** to copy the current URL (use case, access toggles, tabs, role, list, screen height, screen background).
+Live playground (public):
+
+**https://naamaye.github.io/invite-share-playground/**
+
+The URL query string updates as you change use case / variants, so you can copy the browser URL to share a specific setup.
+
+## Compare view
+
+Use the **View → Compare** control to see the production invite/share (from Figma) side by side with the new design for the selected use case. Production screenshots live in `src/assets/production/` and are mapped in `src/productionAssets.ts`.
 
 ## Build
 
