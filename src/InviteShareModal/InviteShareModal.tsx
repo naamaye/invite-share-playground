@@ -181,7 +181,7 @@ function countAccessExtras(access: {
 
 type ShareContentKey = "transcript" | "summary" | "actionItems" | "videoAudio";
 
-type ExpiryPreset = "7" | "30" | "90" | "custom";
+type ExpiryPreset = "1" | "7" | "30" | "90" | "365" | "never" | "custom";
 
 type CreatedExternalLink = {
   id: string;
@@ -192,6 +192,11 @@ type CreatedExternalLink = {
   shareSummary: string;
 };
 
+type ExpiryMenuOption = {
+  value: ExpiryPreset;
+  label: string;
+};
+
 const SHARE_CONTENT_OPTIONS: { key: ShareContentKey; label: string }[] = [
   { key: "transcript", label: "Transcript" },
   { key: "summary", label: "Summary" },
@@ -199,10 +204,13 @@ const SHARE_CONTENT_OPTIONS: { key: ShareContentKey; label: string }[] = [
   { key: "videoAudio", label: "Video / audio" },
 ];
 
-const EXPIRY_OPTIONS: { value: ExpiryPreset; label: string }[] = [
+const EXPIRY_OPTIONS: ExpiryMenuOption[] = [
+  { value: "1", label: "1 day" },
   { value: "7", label: "7 days" },
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
+  { value: "365", label: "1 year" },
+  { value: "never", label: "Never expires" },
   { value: "custom", label: "Custom date" },
 ];
 
@@ -217,6 +225,9 @@ function expiryLabelFor(preset: ExpiryPreset, customDate: string): string {
   if (preset === "custom") {
     return customDate.trim() ? `Expires ${customDate}` : "Custom expiry";
   }
+  if (preset === "never") return "Never expires";
+  if (preset === "365") return "Expires in 1 year";
+  if (preset === "1") return "Expires in 1 day";
   return `Expires in ${preset} days`;
 }
 
@@ -968,9 +979,14 @@ export default function InviteShareModal({
                     className={styles.expiryDropdown}
                     size="medium"
                     clearable={false}
+                    searchable={false}
                     options={EXPIRY_OPTIONS}
+                    maxMenuHeight={260}
+                    menuWrapperClassName={cx(styles.expiryMenu, "invite-share-role-menu")}
+                    valueRenderer={(option: ExpiryMenuOption) => option.label}
+                    optionRenderer={(option: ExpiryMenuOption) => option.label}
                     value={EXPIRY_OPTIONS.find(option => option.value === expiryPreset)}
-                    onChange={(option: { value?: ExpiryPreset } | null) => {
+                    onChange={(option: ExpiryMenuOption | null) => {
                       if (!option?.value) return;
                       setExpiryPreset(option.value);
                     }}
