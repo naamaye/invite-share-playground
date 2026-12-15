@@ -58,6 +58,8 @@ export type GeneralAccessRoleMode = "none" | "readonly" | "editable";
 export type AssetPrivacyType = "main" | "private" | "shareable";
 /** Where the Copy link control sits in the modal. */
 export type CopyLinkPosition = "footer" | "header";
+/** Where External link is entered from when enabled. */
+export type ExternalLinkEntry = "footer-row" | "copy-menu";
 
 /** Independent footer access extras (playground toggles). */
 export type AccessFooterToggles = {
@@ -117,11 +119,20 @@ export interface InviteShareModalProps {
   accessFooter?: AccessFooterMode;
   /** Show the General access row. */
   showGeneralAccess?: boolean;
-  /** Show the Public link toggle row. */
+  /** Enable external link (opens a nested create screen). */
   showPublicLink?: boolean;
+  /**
+   * Where External link is entered from when enabled:
+   * - footer-row: row under General access (previous pattern)
+   * - copy-menu: item under the Copy link split button
+   */
+  externalLinkEntry?: ExternalLinkEntry;
   /** Show the Add to agent directory card. */
   showAddToDirectory?: boolean;
-  /** Show the Export / outside-monday row. */
+  /**
+   * @deprecated Export row removed from the prototype (Claude review).
+   * Kept optional so old URLs don’t break.
+   */
   showExport?: boolean;
   /** Show People / Agents tabs under search. */
   tabsMode?: TabsMode;
@@ -140,10 +151,12 @@ export interface InviteShareModalProps {
    */
   generalAccessRoleMode?: GeneralAccessRoleMode;
   /**
-   * Asset privacy type — drives General access label (and options when needed).
-   * Defaults to private (current restricted copy).
+   * Asset privacy type — drives the General access privacy dropdown.
+   * Defaults to private (“Specific people”).
    */
   assetPrivacyType?: AssetPrivacyType;
+  /** Called when the in-modal General access privacy dropdown changes. */
+  onAssetPrivacyTypeChange?: (value: AssetPrivacyType) => void;
   /** Place Copy link in the footer (default) or top-right header. */
   copyLinkPosition?: CopyLinkPosition;
   /**
@@ -274,6 +287,14 @@ export const COPY_LINK_POSITION_OPTIONS: {
   { value: "header", label: "Header" },
 ];
 
+export const EXTERNAL_LINK_ENTRY_OPTIONS: {
+  value: ExternalLinkEntry;
+  label: string;
+}[] = [
+  { value: "footer-row", label: "Footer row" },
+  { value: "copy-menu", label: "Copy link menu" },
+];
+
 export function shareAreaLabel(useCase: ShareUseCase): string {
   return (
     SHARE_USE_CASE_OPTIONS.find(option => option.value === useCase)?.areaLabel ?? "board"
@@ -371,8 +392,7 @@ export const SHARE_USE_CASE_VARIANT_DEFAULTS: Record<
     generalAccessRoleMode: "none",
   },
   notetaker: {
-    ...ACCESS_GENERAL_ONLY,
-    showExport: true,
+    ...ACCESS_GENERAL_AND_PUBLIC,
     tabsMode: "with-tabs",
     generalAccessRoleMode: "editable",
   },

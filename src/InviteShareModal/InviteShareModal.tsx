@@ -2,15 +2,31 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Avatar,
   Button,
+  Checkbox,
   Dropdown,
   IconButton,
+  MenuItem,
   Search,
+  SplitButton,
+  SplitButtonMenu,
   Tab,
   TabList,
   TabsContext,
+  TextField,
   Toggle,
 } from "@vibe/core";
-import { CloseSmall, Download, Edit, Guest, Link, Locked, MoveArrowRight } from "@vibe/icons";
+import {
+  CloseSmall,
+  Delete,
+  Edit,
+  Globe,
+  Guest,
+  Key,
+  Link,
+  Locked,
+  MoveArrowLeft,
+  MoveArrowRight,
+} from "@vibe/icons";
 import cx from "classnames";
 import styles from "./InviteShareModal.module.scss";
 import directoryAvatars from "./assets/directory-avatars.png";
@@ -43,7 +59,7 @@ const EMAIL_LIKE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 
 type AccessIcon = React.FC<React.SVGProps<SVGSVGElement>>;
 
-/** Main asset — account / workspace building. */
+/** Main / account-wide — building. */
 const MainAssetIcon: AccessIcon = props => (
   <svg
     width="20"
@@ -63,49 +79,38 @@ const MainAssetIcon: AccessIcon = props => (
   </svg>
 );
 
-/** Shareable asset — share network nodes. */
-const ShareableAssetIcon: AccessIcon = props => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 20 20"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-    {...props}
-  >
-    <path
-      d="M14.4492 1.96875C13.5303 1.96875 12.6503 2.33703 12.0024 2.99045C11.3549 3.64365 10.9922 4.52822 10.9922 5.44922C10.9922 5.82872 11.0538 6.20203 11.1715 6.55553L7.93392 8.51488C7.91376 8.49348 7.8933 8.47231 7.87255 8.45138C7.22474 7.79796 6.34474 7.42969 5.42578 7.42969C4.50682 7.42969 3.62682 7.79796 2.97901 8.45138C2.33142 9.10459 1.96875 9.98915 1.96875 10.9102C1.96875 11.8312 2.33142 12.7157 2.97901 13.3689C3.62682 14.0223 4.50682 14.3906 5.42578 14.3906C6.34474 14.3906 7.22474 14.0223 7.87255 13.3689C8.02518 13.215 8.16198 13.0482 8.28193 12.8711L11.0384 13.9836C11.0078 14.1699 10.9922 14.3596 10.9922 14.5508C10.9922 15.4718 11.3549 16.3564 12.0024 17.0096C12.6503 17.663 13.5303 18.0312 14.4492 18.0312C15.3682 18.0312 16.2482 17.663 16.896 17.0096C17.5436 16.3564 17.9062 15.4718 17.9062 14.5508C17.9062 13.6298 17.5436 12.7452 16.896 12.092C16.2482 11.4386 15.3682 11.0703 14.4492 11.0703C13.5303 11.0703 12.6503 11.4386 12.0024 12.092C11.8498 12.246 11.713 12.4128 11.5931 12.5899L8.8366 11.4774C8.86718 11.291 8.88281 11.1014 8.88281 10.9102C8.88281 10.5302 8.8211 10.1565 8.70313 9.80267L11.9402 7.84359C11.9607 7.8653 11.9814 7.88677 12.0024 7.90799C12.6503 8.56141 13.5303 8.92969 14.4492 8.92969C15.3682 8.92969 16.2482 8.56141 16.896 7.90799C17.5436 7.25479 17.9062 6.37022 17.9062 5.44922C17.9062 4.52822 17.5436 3.64365 16.896 2.99045C16.2482 2.33703 15.3682 1.96875 14.4492 1.96875ZM7.25663 11.6098C7.33922 11.3885 7.38281 11.1517 7.38281 10.9102C7.38281 10.5769 7.29985 10.2528 7.14598 9.96578C7.12923 9.94394 7.11351 9.92096 7.09893 9.89687C7.08236 9.8695 7.06776 9.8415 7.05507 9.81302C6.98326 9.70381 6.90042 9.60136 6.80733 9.50746C6.43981 9.13676 5.94272 8.92969 5.42578 8.92969C4.90884 8.92969 4.41175 9.13676 4.04423 9.50746C3.67649 9.87839 3.46875 10.3828 3.46875 10.9102C3.46875 11.4375 3.67649 11.9419 4.04423 12.3128C4.41175 12.6836 4.90884 12.8906 5.42578 12.8906C5.94272 12.8906 6.43981 12.6836 6.80733 12.3128C6.98733 12.1313 7.12899 11.9177 7.22673 11.6852C7.2315 11.671 7.23672 11.6568 7.2424 11.6428C7.24691 11.6316 7.25166 11.6206 7.25663 11.6098ZM12.6184 13.8509C12.6234 13.8402 12.6281 13.8293 12.6326 13.8182C12.6382 13.8042 12.6434 13.7901 12.6482 13.776C12.7459 13.5433 12.8876 13.3297 13.0677 13.1481C13.4352 12.7774 13.9323 12.5703 14.4492 12.5703C14.9662 12.5703 15.4632 12.7774 15.8308 13.1481C16.1985 13.519 16.4062 14.0235 16.4062 14.5508C16.4062 15.0781 16.1985 15.5826 15.8308 15.9535C15.4632 16.3242 14.9662 16.5312 14.4492 16.5312C13.9323 16.5312 13.4352 16.3242 13.0677 15.9535C12.6999 15.5826 12.4922 15.0781 12.4922 14.5508C12.4922 14.3091 12.5358 14.0723 12.6184 13.8509ZM12.7736 6.46257C12.7877 6.48583 12.8004 6.50954 12.8116 6.53361C12.8853 6.6476 12.971 6.75437 13.0677 6.85191C13.4352 7.22262 13.9323 7.42969 14.4492 7.42969C14.9662 7.42969 15.4632 7.22262 15.8308 6.85191C16.1985 6.48099 16.4062 5.97655 16.4062 5.44922C16.4062 4.92189 16.1985 4.41745 15.8308 4.04653C15.4632 3.67582 14.9662 3.46875 14.4492 3.46875C13.9323 3.46875 13.4352 3.67582 13.0677 4.04653C12.6999 4.41745 12.4922 4.92189 12.4922 5.44922C12.4922 5.78705 12.5775 6.11549 12.7354 6.40544C12.7489 6.42372 12.7616 6.44277 12.7736 6.46257Z"
-      fillRule="evenodd"
-      clipRule="evenodd"
-      fill="currentColor"
-    />
-  </svg>
-);
+type PrivacyMenuOption = {
+  value: AssetPrivacyType;
+  label: string;
+  description: string;
+  Icon: AccessIcon | typeof Locked | typeof Globe;
+};
 
-function generalAccessCopy(
-  assetPrivacyType: AssetPrivacyType,
-  areaLabel: string
-): { icon: AccessIcon | typeof Locked; label: string; ariaLabel: string } {
-  if (assetPrivacyType === "main") {
-    return {
-      icon: MainAssetIcon,
-      label: `Everyone in the account can access this ${areaLabel}`,
-      ariaLabel: "Account-wide access",
-    };
-  }
-  if (assetPrivacyType === "shareable") {
-    return {
-      icon: ShareableAssetIcon,
-      label: `Invited people, including guests outside your account, can access this ${areaLabel}`,
-      ariaLabel: "Shareable access with guests",
-    };
-  }
-  return {
-    icon: Locked,
-    label: `Only invited people and admins can access this ${areaLabel}`,
-    ariaLabel: "Restricted access",
-  };
+const PRIVACY_MENU_OPTIONS: PrivacyMenuOption[] = [
+  {
+    value: "private",
+    label: "Specific people",
+    description: "Only people with access can find and view",
+    Icon: Locked,
+  },
+  {
+    value: "main",
+    label: "Anyone in the account",
+    description: "Anyone in the account with the link can view",
+    Icon: MainAssetIcon,
+  },
+  {
+    value: "shareable",
+    label: "Anyone with the link",
+    description: "Anyone on the internet with the link can view",
+    Icon: Globe,
+  },
+];
+
+function privacyOptionFor(type: AssetPrivacyType): PrivacyMenuOption {
+  return (
+    PRIVACY_MENU_OPTIONS.find(option => option.value === type) ?? PRIVACY_MENU_OPTIONS[0]
+  );
 }
 
 function initialsFromQuery(query: string): string {
@@ -154,26 +159,72 @@ function PersonAvatar({
 /**
  * Max people in the no-scroll list.
  * Base by screen height, then −1 per access footer extra
- * (public link / directory / export), then −1 when tabs are on.
+ * (external link footer row / directory), then −1 when tabs are on.
  */
 function maxPeopleForNoScroll(
   screenHeight: ScreenHeight,
   accessExtras: number,
   tabsOn: boolean
 ): number {
-  const base = screenHeight <= 720 ? 4 : screenHeight <= 800 ? 5 : 6;
+  const base = screenHeight <= 720 ? 5 : screenHeight <= 800 ? 6 : 7;
   const extras = Math.min(3, Math.max(0, accessExtras));
   const tabsPenalty = tabsOn ? 1 : 0;
   return Math.max(0, base - extras - tabsPenalty);
 }
 
 function countAccessExtras(access: {
-  showPublicLink: boolean;
+  showPublicLinkRow: boolean;
   showAddToDirectory: boolean;
-  showExport: boolean;
 }): number {
-  return [access.showPublicLink, access.showAddToDirectory, access.showExport].filter(Boolean)
-    .length;
+  return [access.showPublicLinkRow, access.showAddToDirectory].filter(Boolean).length;
+}
+
+type ShareContentKey = "transcript" | "summary" | "actionItems" | "videoAudio";
+
+type ExpiryPreset = "7" | "30" | "90" | "custom";
+
+type CreatedExternalLink = {
+  id: string;
+  url: string;
+  createdLabel: string;
+  expiresLabel: string;
+  hasPassword: boolean;
+  shareSummary: string;
+};
+
+const SHARE_CONTENT_OPTIONS: { key: ShareContentKey; label: string }[] = [
+  { key: "transcript", label: "Transcript" },
+  { key: "summary", label: "Summary" },
+  { key: "actionItems", label: "Action items" },
+  { key: "videoAudio", label: "Video / audio" },
+];
+
+const EXPIRY_OPTIONS: { value: ExpiryPreset; label: string }[] = [
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "custom", label: "Custom date" },
+];
+
+const DEFAULT_SHARE_CONTENT: Record<ShareContentKey, boolean> = {
+  transcript: true,
+  summary: true,
+  actionItems: true,
+  videoAudio: false,
+};
+
+function expiryLabelFor(preset: ExpiryPreset, customDate: string): string {
+  if (preset === "custom") {
+    return customDate.trim() ? `Expires ${customDate}` : "Custom expiry";
+  }
+  return `Expires in ${preset} days`;
+}
+
+function shareSummaryFor(content: Record<ShareContentKey, boolean>): string {
+  const labels = SHARE_CONTENT_OPTIONS.filter(option => content[option.key]).map(
+    option => option.label
+  );
+  return labels.length ? labels.join(" · ") : "Nothing selected";
 }
 
 function peopleForVariant(
@@ -205,14 +256,9 @@ function resolveAccessToggles({
   showGeneralAccess,
   showPublicLink,
   showAddToDirectory,
-  showExport,
 }: Pick<
   InviteShareModalProps,
-  | "accessFooter"
-  | "showGeneralAccess"
-  | "showPublicLink"
-  | "showAddToDirectory"
-  | "showExport"
+  "accessFooter" | "showGeneralAccess" | "showPublicLink" | "showAddToDirectory"
 >) {
   const fromLegacy =
     accessFooter === "general-and-public-link"
@@ -225,7 +271,6 @@ function resolveAccessToggles({
     showGeneralAccess: showGeneralAccess ?? fromLegacy.showGeneralAccess ?? true,
     showPublicLink: showPublicLink ?? fromLegacy.showPublicLink ?? false,
     showAddToDirectory: showAddToDirectory ?? false,
-    showExport: showExport ?? false,
   };
 }
 
@@ -320,6 +365,29 @@ function generalAccessOptionFor(role: GeneralAccessRole): RoleMenuOption {
   );
 }
 
+/** Filled crown — OwnershipFull from the Vibe icon library. */
+function OwnershipFullIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M9.50454 4.60798C9.66002 4.53683 9.82901 4.5 10 4.5C10.171 4.5 10.34 4.53683 10.4955 4.60798C10.651 4.67913 10.7893 4.78294 10.9011 4.91234C10.9185 4.93248 10.9347 4.95358 10.9497 4.97554L13.5554 8.78235L16.1462 6.76057C16.1826 6.73213 16.2217 6.70731 16.263 6.68647C16.4589 6.58748 16.6783 6.54427 16.8971 6.56156C17.1159 6.57885 17.3258 6.65597 17.5038 6.78449C17.6817 6.91302 17.8209 7.08799 17.9061 7.29029C17.9904 7.49034 18.0187 7.70951 17.988 7.92432L17.1332 14.8819C17.0865 15.2356 16.785 15.5 16.4282 15.5H3.57184C3.21533 15.5 2.91391 15.236 2.86689 14.8826L2.0121 7.97663C1.9813 7.76167 2.00955 7.54233 2.09388 7.34213C2.17909 7.13983 2.31829 6.96485 2.49624 6.83633C2.67419 6.70781 2.88406 6.63069 3.10289 6.6134C3.32172 6.59611 3.54109 6.63932 3.73701 6.73831C3.77579 6.7579 3.81269 6.781 3.84725 6.80732L6.44312 8.78455L9.05026 4.97554C9.06529 4.95358 9.08154 4.93248 9.09894 4.91234C9.21071 4.78294 9.34905 4.67913 9.50454 4.60798ZM10 6.10617L12.5148 9.7802C12.6067 9.91726 12.7261 10.0337 12.8655 10.1222C13.0067 10.2118 13.1652 10.2707 13.3307 10.295C13.4961 10.3193 13.6648 10.3084 13.8258 10.2632C13.9825 10.2191 14.1284 10.1435 14.2546 10.0409L16.5058 8.2841L15.8047 14.0777H4.19465L3.49344 8.32579L5.74941 10.0441C5.87469 10.145 6.01918 10.2196 6.17417 10.2632C6.33517 10.3084 6.50389 10.3193 6.66935 10.295C6.83481 10.2707 6.99329 10.2118 7.13449 10.1222C7.27388 10.0337 7.39333 9.91724 7.48527 9.78017L10 6.10617Z"
+        fill="currentColor"
+      />
+      <path d="M3 7.5L3.5 15H16L17 7.5L13.5 9.5L10.5 5L6 9.5L3 7.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 function RoleOptionContent({ option }: { option: RoleMenuOption }) {
   if (option.value === EDIT_PERMISSIONS_VALUE) {
     return (
@@ -332,11 +400,23 @@ function RoleOptionContent({ option }: { option: RoleMenuOption }) {
 
   return (
     <div className={styles.roleOption}>
-      <span className={styles.roleOptionLabel}>{option.label}</span>
+      <span className={styles.roleOptionLabel}>
+        {option.value === "owner" ? <OwnershipFullIcon className={styles.ownerCrown} /> : null}
+        {option.label}
+      </span>
       {option.description && (
         <span className={styles.roleOptionDescription}>{option.description}</span>
       )}
     </div>
+  );
+}
+
+function RoleValueContent({ option }: { option: RoleMenuOption }) {
+  return (
+    <span className={styles.roleValue}>
+      {option.value === "owner" ? <OwnershipFullIcon className={styles.ownerCrown} /> : null}
+      {option.label}
+    </span>
   );
 }
 
@@ -364,7 +444,7 @@ function RoleDropdown({
         maxMenuHeight={220}
         menuWrapperClassName={cx(styles.roleMenu, "invite-share-role-menu")}
         optionRenderer={(option: RoleMenuOption) => <RoleOptionContent option={option} />}
-        valueRenderer={(option: RoleMenuOption) => option.label}
+        valueRenderer={(option: RoleMenuOption) => <RoleValueContent option={option} />}
         value={roleOptionFor(role, workspaceRolesOnly)}
         onChange={(option: RoleMenuOption) => {
           if (!option?.value) return;
@@ -419,6 +499,61 @@ function GeneralAccessRoleDropdown({
   );
 }
 
+function PrivacyOptionContent({ option }: { option: PrivacyMenuOption }) {
+  const Icon = option.Icon;
+  return (
+    <div className={styles.privacyOption}>
+      <Icon className={styles.privacyOptionIcon} />
+      <div className={styles.privacyOptionText}>
+        <span className={styles.privacyOptionLabel}>{option.label}</span>
+        <span className={styles.privacyOptionDescription}>{option.description}</span>
+      </div>
+    </div>
+  );
+}
+
+function PrivacyValueContent({ option }: { option: PrivacyMenuOption }) {
+  const Icon = option.Icon;
+  return (
+    <div className={styles.privacyValue}>
+      <Icon className={styles.privacyValueIcon} />
+      <span>{option.label}</span>
+    </div>
+  );
+}
+
+function GeneralAccessPrivacyDropdown({
+  value,
+  onChange,
+  readOnly = false,
+}: {
+  value: AssetPrivacyType;
+  onChange: (value: AssetPrivacyType) => void;
+  readOnly?: boolean;
+}) {
+  return (
+    <div className={styles.privacyDropdownWrap}>
+      <Dropdown
+        className={styles.privacyDropdown}
+        size="medium"
+        clearable={false}
+        readOnly={readOnly}
+        options={PRIVACY_MENU_OPTIONS}
+        maxMenuHeight={280}
+        menuWrapperClassName={cx(styles.privacyMenu, "invite-share-role-menu")}
+        optionRenderer={(option: PrivacyMenuOption) => <PrivacyOptionContent option={option} />}
+        valueRenderer={(option: PrivacyMenuOption) => <PrivacyValueContent option={option} />}
+        value={privacyOptionFor(value)}
+        onChange={(option: PrivacyMenuOption) => {
+          if (!option?.value) return;
+          onChange(option.value);
+        }}
+        aria-label="General access"
+      />
+    </div>
+  );
+}
+
 function EnvironmentUnderlay() {
   return (
     <div className={styles.environment} aria-hidden="true">
@@ -468,12 +603,13 @@ export default function InviteShareModal({
   showGeneralAccess: showGeneralAccessProp,
   showPublicLink: showPublicLinkProp,
   showAddToDirectory: showAddToDirectoryProp,
-  showExport: showExportProp,
   tabsMode = "no-tabs",
   listVariant = "max-no-scroll",
   generalAccessRoleMode = "none",
   assetPrivacyType = "private",
+  onAssetPrivacyTypeChange,
   copyLinkPosition = "footer",
+  externalLinkEntry = "copy-menu",
   screenHeight = 720,
   showEnvironment = true,
   className,
@@ -483,14 +619,17 @@ export default function InviteShareModal({
     showGeneralAccess: showGeneralAccessProp,
     showPublicLink: showPublicLinkProp,
     showAddToDirectory: showAddToDirectoryProp,
-    showExport: showExportProp,
   });
+  const externalLinkInCopyMenu =
+    access.showPublicLink && externalLinkEntry === "copy-menu";
+  const externalLinkInFooterRow =
+    access.showPublicLink && externalLinkEntry === "footer-row";
   const hasAccessFooter =
-    access.showGeneralAccess ||
-    access.showPublicLink ||
-    access.showAddToDirectory ||
-    access.showExport;
-  const accessExtras = countAccessExtras(access);
+    access.showGeneralAccess || externalLinkInFooterRow || access.showAddToDirectory;
+  const accessExtras = countAccessExtras({
+    showPublicLinkRow: externalLinkInFooterRow,
+    showAddToDirectory: access.showAddToDirectory,
+  });
   const tabsOn = tabsMode === "with-tabs";
 
   const [activeTab, setActiveTab] = useState(0);
@@ -502,21 +641,38 @@ export default function InviteShareModal({
     peopleForVariant(listVariant, screenHeight, workspaceRolesOnly, accessExtras, tabsOn)
   );
   const [agents, setAgents] = useState<Agent[]>(() => agentsForVariant(listVariant));
-  const [publicLinkOn, setPublicLinkOn] = useState(false);
+  const [modalScreen, setModalScreen] = useState<"main" | "external-link">("main");
+  const [shareContent, setShareContent] =
+    useState<Record<ShareContentKey, boolean>>(DEFAULT_SHARE_CONTENT);
+  const [expiryPreset, setExpiryPreset] = useState<ExpiryPreset>("30");
+  const [customExpiryDate, setCustomExpiryDate] = useState("");
+  const [passwordEnabled, setPasswordEnabled] = useState(false);
+  const [password, setPassword] = useState("");
+  const [createdLinks, setCreatedLinks] = useState<CreatedExternalLink[]>([
+    {
+      id: "prev-1",
+      url: "https://monday.com/p/share/ntk-8f2a",
+      createdLabel: "Created 12 days ago",
+      expiresLabel: "Expires in 18 days",
+      hasPassword: true,
+      shareSummary: "Transcript · Summary · Action items",
+    },
+  ]);
   const [generalAccessRole, setGeneralAccessRole] = useState<GeneralAccessRole>("editor");
+  const [privacyType, setPrivacyType] = useState<AssetPrivacyType>(assetPrivacyType);
   const [toast, setToast] = useState<string | null>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   const showTabs = tabsOn;
   const modalHeight = Math.min(Math.round(screenHeight * 0.8), 700);
-  const isSearching = search.trim().length > 0 && isSearchFocused;
   const isEmptyState = listVariant === "empty";
   const showingAgentsTab = showTabs && activeTab === 1;
+  const isSearching =
+    !showingAgentsTab && search.trim().length > 0 && isSearchFocused;
   const areaLabel = shareAreaLabel(useCase as ShareUseCase);
-  const accessCopy = generalAccessCopy(assetPrivacyType, areaLabel);
-  const AccessIcon = accessCopy.icon;
   const copyLinkInHeader = copyLinkPosition === "header";
+  const privacyReadOnly = generalAccessRoleMode === "readonly";
   const listSectionTitle = showingAgentsTab
     ? isEmptyState
       ? "Suggested agents for you"
@@ -532,7 +688,24 @@ export default function InviteShareModal({
 
   useEffect(() => {
     setActiveTab(0);
+    setSearch("");
+    setIsSearchFocused(false);
   }, [tabsMode]);
+
+  useEffect(() => {
+    setPrivacyType(assetPrivacyType);
+  }, [assetPrivacyType]);
+
+  useEffect(() => {
+    if (!access.showPublicLink) {
+      setModalScreen("main");
+    }
+  }, [access.showPublicLink]);
+
+  const updatePrivacyType = (next: AssetPrivacyType) => {
+    setPrivacyType(next);
+    onAssetPrivacyTypeChange?.(next);
+  };
 
   const searchResults = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -646,7 +819,60 @@ export default function InviteShareModal({
     }
   };
 
-  const copyLinkButton = (
+  const openExternalLinkScreen = () => setModalScreen("external-link");
+
+  const canCreateExternalLink =
+    Object.values(shareContent).some(Boolean) &&
+    (!passwordEnabled || password.trim().length > 0) &&
+    (expiryPreset !== "custom" || customExpiryDate.trim().length > 0);
+
+  const createExternalLink = () => {
+    if (!canCreateExternalLink) return;
+    const id = `link-${Date.now()}`;
+    const next: CreatedExternalLink = {
+      id,
+      url: `https://monday.com/p/share/ntk-${id.slice(-4)}`,
+      createdLabel: "Created just now",
+      expiresLabel: expiryLabelFor(expiryPreset, customExpiryDate),
+      hasPassword: passwordEnabled,
+      shareSummary: shareSummaryFor(shareContent),
+    };
+    setCreatedLinks(links => [next, ...links]);
+    setPassword("");
+    setPasswordEnabled(false);
+    showToast("External link created");
+  };
+
+  const revokeExternalLink = (id: string) => {
+    setCreatedLinks(links => links.filter(link => link.id !== id));
+    showToast("External link revoked");
+  };
+
+  const copyLinkMenu = (
+    <SplitButtonMenu id="copy-link-menu" className="invite-share-copy-menu">
+      <MenuItem
+        title="Create external link"
+        icon={Globe}
+        onClick={openExternalLinkScreen}
+      />
+    </SplitButtonMenu>
+  );
+
+  const copyLinkButton = externalLinkInCopyMenu ? (
+    <SplitButton
+      kind="tertiary"
+      size="small"
+      leftIcon={Link}
+      onClick={() => showToast("Link copied")}
+      className={styles.copyLinkButton}
+      secondaryDialogContent={copyLinkMenu}
+      secondaryDialogClassName="invite-share-copy-menu"
+      shouldCloseOnClickInsideDialog
+      aria-label="Copy link"
+    >
+      Copy link
+    </SplitButton>
+  ) : (
     <Button
       kind="tertiary"
       size="small"
@@ -658,6 +884,26 @@ export default function InviteShareModal({
     </Button>
   );
 
+  const footerCopyLinkControl = externalLinkInCopyMenu ? (
+    <SplitButton
+      kind="tertiary"
+      size="medium"
+      onClick={() => showToast("Link copied")}
+      secondaryDialogContent={copyLinkMenu}
+      secondaryDialogClassName="invite-share-copy-menu"
+      shouldCloseOnClickInsideDialog
+      aria-label="Copy link"
+    >
+      Copy link
+    </SplitButton>
+  ) : (
+    <Button kind="tertiary" size="medium" onClick={() => showToast("Link copied")}>
+      Copy link
+    </Button>
+  );
+
+  const isExternalLinkScreen = modalScreen === "external-link";
+
   const modal = (
     <div
       className={styles.modal}
@@ -667,283 +913,445 @@ export default function InviteShareModal({
       aria-label={`Share this ${areaLabel}`}
       style={{ height: modalHeight }}
     >
-      <div className={styles.header}>
-        <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
-        <div className={styles.headerActions}>
-          {copyLinkInHeader ? copyLinkButton : null}
-          <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
-        </div>
-      </div>
-
-      <div className={styles.body}>
-        {showTabs && (
-          <TabsContext activeTabId={activeTab}>
-            <TabList className={styles.tabs} activeTabId={activeTab} onTabChange={setActiveTab}>
-              <Tab>People</Tab>
-              <Tab>Agents</Tab>
-            </TabList>
-          </TabsContext>
-        )}
-
-        <div className={styles.searchWrap} ref={searchWrapRef}>
-          <Search
-            className={styles.searchField}
-            value={search}
-            debounceRate={0}
-            onChange={value => {
-              setSearch(value);
-              setIsSearchFocused(true);
-            }}
-            onFocus={() => setIsSearchFocused(true)}
-            onKeyDown={onSearchKeyDown}
-            placeholder="Search by name, team, or email address"
-            size="medium"
-            inputAriaLabel="Search by name, team, or email address"
-          />
-
-          {isSearching && (
-            <div className={styles.searchDropdown} role="listbox" aria-label="People">
-              <div className={styles.searchSectionTitle}>People</div>
-              <div className={styles.searchResults}>
-                {showRequestInvite ? (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={highlightedIndex === 0}
-                    className={cx(styles.searchResult, styles.requestInviteResult, {
-                      [styles.highlighted]: highlightedIndex === 0,
-                    })}
-                    onMouseEnter={() => setHighlightedIndex(0)}
-                    onClick={() => requestInvitePerson(trimmedSearch)}
-                  >
-                    <Avatar
-                      size="small"
-                      type="icon"
-                      icon={Guest}
-                      customBackgroundColor="#F6F7FB"
-                      aria-label="Request invite"
-                      withoutTooltip
-                    />
-                    <div className={styles.searchResultText}>
-                      <span className={styles.searchResultName}>
-                        {`Request to invite ${requestInviteLabel} to the account`}
-                      </span>
-                    </div>
-                  </button>
-                ) : (
-                  searchResults.map((person, index) => (
-                    <button
-                      key={person.id}
-                      type="button"
-                      role="option"
-                      aria-selected={index === highlightedIndex}
-                      className={cx(styles.searchResult, {
-                        [styles.highlighted]: index === highlightedIndex,
-                      })}
-                      onMouseEnter={() => setHighlightedIndex(index)}
-                      onClick={() => invitePerson(person)}
-                    >
-                      <PersonAvatar person={person} size="small" />
-                      <div className={styles.searchResultText}>
-                        <span className={styles.searchResultName}>{person.name}</span>
-                        <span className={styles.searchResultTitle}>({person.title})</span>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
+      {isExternalLinkScreen ? (
+        <>
+          <div className={styles.header}>
+            <div className={styles.headerLeading}>
+              <IconButton
+                icon={MoveArrowLeft}
+                size="small"
+                kind="tertiary"
+                aria-label="Back"
+                onClick={() => setModalScreen("main")}
+              />
+              <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
             </div>
-          )}
-        </div>
-
-        {!isSearching && (
-          <div className={styles.listSection}>
-            <p className={styles.sectionTitle}>{listSectionTitle}</p>
-            <div
-              className={cx(styles.peopleList, {
-                [styles.peopleListScroll]: listVariant === "with-scroll",
-              })}
-            >
-              {(!showTabs || activeTab === 0) &&
-                people.map(person => (
-                  <div className={styles.personRow} key={person.id}>
-                    <PersonAvatar person={person} />
-                    <div className={styles.personInfo}>
-                      <div className={styles.personName}>{person.name}</div>
-                      <div className={styles.personTitle}>{person.title}</div>
-                    </div>
-                    {person.isRequested ? (
-                      <span className={styles.requestedTag}>Requested</span>
-                    ) : (
-                      <RoleDropdown
-                        role={person.role}
-                        onChange={role => updatePersonRole(person.id, role)}
-                        onEditPermissions={() => showToast("Edit permissions")}
-                        ariaLabel={`Role for ${person.name}`}
-                        workspaceRolesOnly={workspaceRolesOnly}
-                      />
-                    )}
-                  </div>
-                ))}
-
-              {showingAgentsTab &&
-                !isEmptyState &&
-                agents.map(agent => (
-                  <div className={styles.agentRow} key={agent.id}>
-                    <AgentAvatar
-                      size="medium"
-                      src={agent.avatarUrl}
-                      aria-label={agent.name}
-                      withoutTooltip
-                    />
-                    <div className={styles.personInfo}>
-                      <div className={styles.personName}>{agent.name}</div>
-                      <div className={styles.agentMeta}>
-                        <span className={styles.agentOwner}>{agent.ownerName}</span>
-                      </div>
-                    </div>
-                    <RoleDropdown
-                      role={agent.role}
-                      onChange={role => updateAgentRole(agent.id, role)}
-                      onEditPermissions={() => showToast("Edit permissions")}
-                      ariaLabel={`Role for ${agent.name}`}
-                      workspaceRolesOnly={workspaceRolesOnly}
-                    />
-                  </div>
-                ))}
-
-              {showingAgentsTab &&
-                isEmptyState &&
-                SUGGESTED_AGENTS.map(agent => (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    className={cx(styles.agentRow, styles.suggestedAgentRow)}
-                    onClick={() => showToast(`Suggested ${agent.name}`)}
-                  >
-                    <AgentAvatar
-                      size="medium"
-                      src={agent.avatarUrl}
-                      aria-label={agent.name}
-                      withoutTooltip
-                    />
-                    <div className={styles.personInfo}>
-                      <div className={styles.personName}>{agent.name}</div>
-                      <div className={styles.agentOwner}>{agent.description}</div>
-                    </div>
-                  </button>
-                ))}
+            <div className={styles.headerActions}>
+              <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
             </div>
           </div>
-        )}
-      </div>
 
-      <div
-        className={cx(styles.footer, {
-          [styles.footerWithScroll]: listVariant === "with-scroll",
-        })}
-      >
-        {hasAccessFooter && (
-          <div className={styles.footerAccess}>
-            {access.showGeneralAccess && (
-              <>
-                <p className={styles.sectionTitle}>General access</p>
-                <div className={styles.generalAccessRow}>
-                  <span
-                    className={styles.generalAccessIcon}
-                    role="img"
-                    aria-label={accessCopy.ariaLabel}
-                  >
-                    <AccessIcon />
-                  </span>
-                  <span className={styles.generalAccessLabel}>{accessCopy.label}</span>
-                  {(generalAccessRoleMode === "readonly" ||
-                    generalAccessRoleMode === "editable") && (
-                    <GeneralAccessRoleDropdown
-                      role={generalAccessRole}
-                      onChange={setGeneralAccessRole}
-                      onEditPermissions={() => showToast("Edit permissions")}
-                      readOnly={generalAccessRoleMode === "readonly"}
-                    />
-                  )}
-                </div>
-              </>
-            )}
-
-            {access.showPublicLink && (
-              <div className={styles.publicLinkRow}>
-                <div className={styles.publicLinkText}>
-                  <span className={styles.publicLinkTitle}>Public link</span>
-                  <span className={styles.publicLinkDescription}>
-                    Create a public link for view only access
-                  </span>
-                </div>
-                <Toggle
-                  isSelected={publicLinkOn}
-                  onChange={value => setPublicLinkOn(value)}
-                  areLabelsHidden
-                  aria-label="Public link"
-                />
+          <div className={styles.body}>
+            <div className={styles.externalLinkScreen}>
+              <div className={styles.externalLinkIntro}>
+                <p className={styles.sectionTitle}>Create external link</p>
+                <p className={styles.externalLinkHint}>
+                  Anyone with the link can view this {areaLabel}. Access is always Viewer.
+                </p>
+                <div className={styles.externalLinkRoleBadge}>Viewer</div>
               </div>
-            )}
 
-            {access.showAddToDirectory && (
-              <button
-                type="button"
-                className={styles.directoryCard}
-                onClick={() => showToast("Add to agent directory")}
-              >
-                <div className={styles.directoryAvatars} aria-hidden="true">
-                  <img
-                    className={styles.directoryAvatarsImage}
-                    src={directoryAvatars}
-                    alt=""
-                    width={63}
-                    height={44}
+              <div className={styles.externalLinkSection}>
+                <p className={styles.externalLinkSectionTitle}>What’s shared</p>
+                <div className={styles.externalLinkCheckboxList}>
+                  {SHARE_CONTENT_OPTIONS.map(option => (
+                    <Checkbox
+                      key={option.key}
+                      id={`share-content-${option.key}`}
+                      label={option.label}
+                      checked={shareContent[option.key]}
+                      onChange={() =>
+                        setShareContent(current => ({
+                          ...current,
+                          [option.key]: !current[option.key],
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.externalLinkSection}>
+                <p className={styles.externalLinkSectionTitle}>Expiration</p>
+                <div className={styles.expiryDropdownWrap}>
+                  <Dropdown
+                    className={styles.expiryDropdown}
+                    size="medium"
+                    clearable={false}
+                    options={EXPIRY_OPTIONS}
+                    value={EXPIRY_OPTIONS.find(option => option.value === expiryPreset)}
+                    onChange={(option: { value?: ExpiryPreset } | null) => {
+                      if (!option?.value) return;
+                      setExpiryPreset(option.value);
+                    }}
+                    aria-label="Link expiration"
                   />
                 </div>
-                <div className={styles.directoryText}>
-                  <span className={styles.directoryTitle}>Add to agent directory</span>
-                  <span className={styles.directoryDescription}>
-                    Everyone in your org will be able to find and use Ethan.
-                  </span>
+                {expiryPreset === "custom" ? (
+                  <TextField
+                    className={styles.externalLinkField}
+                    title="Custom expiry date"
+                    placeholder="YYYY-MM-DD"
+                    value={customExpiryDate}
+                    onChange={setCustomExpiryDate}
+                    size="medium"
+                  />
+                ) : null}
+              </div>
+
+              <div className={styles.externalLinkSection}>
+                <div className={styles.externalLinkToggleRow}>
+                  <div className={styles.publicLinkText}>
+                    <span className={styles.publicLinkTitle}>Password</span>
+                    <span className={styles.publicLinkDescription}>
+                      Require a password to open the link
+                    </span>
+                  </div>
+                  <Toggle
+                    isSelected={passwordEnabled}
+                    onChange={value => {
+                      setPasswordEnabled(value);
+                      if (!value) setPassword("");
+                    }}
+                    areLabelsHidden
+                    aria-label="Require password"
+                  />
                 </div>
-                <MoveArrowRight className={styles.directoryChevron} />
-              </button>
+                {passwordEnabled ? (
+                  <TextField
+                    className={styles.externalLinkField}
+                    title="Password"
+                    placeholder="Enter a password"
+                    type="password"
+                    value={password}
+                    onChange={setPassword}
+                    size="medium"
+                    icon={Key}
+                  />
+                ) : null}
+              </div>
+
+              {createdLinks.length > 0 ? (
+                <div className={styles.externalLinkSection}>
+                  <p className={styles.externalLinkSectionTitle}>Previous links</p>
+                  <div className={styles.previousLinksList}>
+                    {createdLinks.map(link => (
+                      <div key={link.id} className={styles.previousLinkRow}>
+                        <div className={styles.previousLinkText}>
+                          <div className={styles.previousLinkUrl} title={link.url}>
+                            {link.url}
+                          </div>
+                          <div className={styles.previousLinkMeta}>
+                            {link.createdLabel} · {link.expiresLabel}
+                            {link.hasPassword ? " · Password" : ""}
+                          </div>
+                          <div className={styles.previousLinkMeta}>{link.shareSummary}</div>
+                        </div>
+                        <div className={styles.previousLinkActions}>
+                          <IconButton
+                            icon={Link}
+                            size="small"
+                            kind="tertiary"
+                            aria-label="Copy external link"
+                            onClick={() => showToast("External link copied")}
+                          />
+                          <IconButton
+                            icon={Delete}
+                            size="small"
+                            kind="tertiary"
+                            aria-label="Revoke external link"
+                            onClick={() => revokeExternalLink(link.id)}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className={styles.footer}>
+            <div className={styles.footerActionsEnd}>
+              <Button
+                kind="tertiary"
+                size="medium"
+                onClick={() => setModalScreen("main")}
+              >
+                Cancel
+              </Button>
+              <Button
+                kind="primary"
+                size="medium"
+                disabled={!canCreateExternalLink}
+                onClick={createExternalLink}
+              >
+                Create link
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={styles.header}>
+            <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
+            <div className={styles.headerActions}>
+              {copyLinkInHeader ? copyLinkButton : null}
+              <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
+            </div>
+          </div>
+
+          <div className={styles.body}>
+            {showTabs && (
+              <TabsContext activeTabId={activeTab}>
+                <TabList className={styles.tabs} activeTabId={activeTab} onTabChange={setActiveTab}>
+                  <Tab>People</Tab>
+                  <Tab>Agents</Tab>
+                </TabList>
+              </TabsContext>
             )}
 
-            {access.showExport && (
-              <div className={styles.exportRow}>
-                <div className={styles.publicLinkText}>
-                  <span className={styles.publicLinkTitle}>Sharing for outside of monday?</span>
-                  <span className={styles.publicLinkDescription}>
-                    Export the meeting as a file anyone can open
-                  </span>
-                </div>
-                <Button
-                  kind="secondary"
+            <div className={styles.searchWrap} ref={searchWrapRef}>
+              {showingAgentsTab ? (
+                <Search
+                  className={styles.searchField}
+                  value=""
+                  debounceRate={0}
+                  onChange={() => undefined}
+                  placeholder="Adding agents is not available"
                   size="medium"
-                  leftIcon={Download}
-                  onClick={() => showToast("Export started")}
+                  disabled
+                  inputAriaLabel="Adding agents is not available"
+                />
+              ) : (
+                <Search
+                  className={styles.searchField}
+                  value={search}
+                  debounceRate={0}
+                  onChange={value => {
+                    setSearch(value);
+                    setIsSearchFocused(true);
+                  }}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onKeyDown={onSearchKeyDown}
+                  placeholder="Search by name, team, or email address"
+                  size="medium"
+                  inputAriaLabel="Search by name, team, or email address"
+                />
+              )}
+
+              {isSearching && (
+                <div className={styles.searchDropdown} role="listbox" aria-label="People">
+                  <div className={styles.searchSectionTitle}>People</div>
+                  <div className={styles.searchResults}>
+                    {showRequestInvite ? (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={highlightedIndex === 0}
+                        className={cx(styles.searchResult, styles.requestInviteResult, {
+                          [styles.highlighted]: highlightedIndex === 0,
+                        })}
+                        onMouseEnter={() => setHighlightedIndex(0)}
+                        onClick={() => requestInvitePerson(trimmedSearch)}
+                      >
+                        <Avatar
+                          size="small"
+                          type="icon"
+                          icon={Guest}
+                          customBackgroundColor="#F6F7FB"
+                          aria-label="Request invite"
+                          withoutTooltip
+                        />
+                        <div className={styles.searchResultText}>
+                          <span className={styles.searchResultName}>
+                            {`Request to invite ${requestInviteLabel} to the account`}
+                          </span>
+                        </div>
+                      </button>
+                    ) : (
+                      searchResults.map((person, index) => (
+                        <button
+                          key={person.id}
+                          type="button"
+                          role="option"
+                          aria-selected={index === highlightedIndex}
+                          className={cx(styles.searchResult, {
+                            [styles.highlighted]: index === highlightedIndex,
+                          })}
+                          onMouseEnter={() => setHighlightedIndex(index)}
+                          onClick={() => invitePerson(person)}
+                        >
+                          <PersonAvatar person={person} size="small" />
+                          <div className={styles.searchResultText}>
+                            <span className={styles.searchResultName}>{person.name}</span>
+                            <span className={styles.searchResultTitle}>({person.title})</span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!isSearching && (
+              <div className={styles.listSection}>
+                <p className={styles.sectionTitle}>{listSectionTitle}</p>
+                <div
+                  className={cx(styles.peopleList, {
+                    [styles.peopleListScroll]: listVariant === "with-scroll",
+                  })}
                 >
-                  Export
-                </Button>
+                  {(!showTabs || activeTab === 0) &&
+                    people.map(person => (
+                      <div className={styles.personRow} key={person.id}>
+                        <PersonAvatar person={person} />
+                        <div className={styles.personInfo}>
+                          <div className={styles.personName}>{person.name}</div>
+                          <div className={styles.personTitle}>{person.title}</div>
+                        </div>
+                        {person.isRequested ? (
+                          <span className={styles.requestedTag}>Requested</span>
+                        ) : (
+                          <RoleDropdown
+                            role={person.role}
+                            onChange={role => updatePersonRole(person.id, role)}
+                            onEditPermissions={() => showToast("Edit permissions")}
+                            ariaLabel={`Role for ${person.name}`}
+                            workspaceRolesOnly={workspaceRolesOnly}
+                          />
+                        )}
+                      </div>
+                    ))}
+
+                  {showingAgentsTab &&
+                    !isEmptyState &&
+                    agents.map(agent => (
+                      <div className={styles.agentRow} key={agent.id}>
+                        <AgentAvatar
+                          size="medium"
+                          src={agent.avatarUrl}
+                          aria-label={agent.name}
+                          withoutTooltip
+                        />
+                        <div className={styles.personInfo}>
+                          <div className={styles.personName}>{agent.name}</div>
+                          <div className={styles.agentMeta}>
+                            <span className={styles.agentOwner}>{agent.ownerName}</span>
+                          </div>
+                        </div>
+                        <RoleDropdown
+                          role={agent.role}
+                          onChange={role => updateAgentRole(agent.id, role)}
+                          onEditPermissions={() => showToast("Edit permissions")}
+                          ariaLabel={`Role for ${agent.name}`}
+                          workspaceRolesOnly={workspaceRolesOnly}
+                        />
+                      </div>
+                    ))}
+
+                  {showingAgentsTab &&
+                    isEmptyState &&
+                    SUGGESTED_AGENTS.map(agent => (
+                      <button
+                        key={agent.id}
+                        type="button"
+                        className={cx(styles.agentRow, styles.suggestedAgentRow)}
+                        onClick={() => showToast(`Suggested ${agent.name}`)}
+                      >
+                        <AgentAvatar
+                          size="medium"
+                          src={agent.avatarUrl}
+                          aria-label={agent.name}
+                          withoutTooltip
+                        />
+                        <div className={styles.personInfo}>
+                          <div className={styles.personName}>{agent.name}</div>
+                          <div className={styles.agentOwner}>{agent.description}</div>
+                        </div>
+                      </button>
+                    ))}
+                </div>
               </div>
             )}
           </div>
-        )}
 
-        {!copyLinkInHeader ? (
-          <div className={styles.footerActions}>
-            <Button kind="tertiary" size="medium" onClick={() => showToast("Link copied")}>
-              Copy link
-            </Button>
-            <Button kind="primary" size="medium">
-              Done
-            </Button>
+          <div
+            className={cx(styles.footer, {
+              [styles.footerWithScroll]: listVariant === "with-scroll",
+            })}
+          >
+            {hasAccessFooter && (
+              <div className={styles.footerAccess}>
+                {access.showGeneralAccess && (
+                  <>
+                    <p className={styles.sectionTitle}>General access</p>
+                    <div className={styles.generalAccessRow}>
+                      <GeneralAccessPrivacyDropdown
+                        value={privacyType}
+                        onChange={updatePrivacyType}
+                        readOnly={privacyReadOnly}
+                      />
+                      {(generalAccessRoleMode === "readonly" ||
+                        generalAccessRoleMode === "editable") && (
+                        <GeneralAccessRoleDropdown
+                          role={generalAccessRole}
+                          onChange={setGeneralAccessRole}
+                          onEditPermissions={() => showToast("Edit permissions")}
+                          readOnly={generalAccessRoleMode === "readonly"}
+                        />
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {externalLinkInFooterRow && (
+                  <button
+                    type="button"
+                    className={styles.externalLinkRow}
+                    onClick={openExternalLinkScreen}
+                  >
+                    <div className={styles.publicLinkText}>
+                      <span className={styles.publicLinkTitle}>External link</span>
+                      <span className={styles.publicLinkDescription}>
+                        {createdLinks.length > 0
+                          ? `${createdLinks.length} link${createdLinks.length === 1 ? "" : "s"} · view only`
+                          : "Create an external link for view only access"}
+                      </span>
+                    </div>
+                    <MoveArrowRight className={styles.directoryChevron} />
+                  </button>
+                )}
+
+                {access.showAddToDirectory && (
+                  <button
+                    type="button"
+                    className={styles.directoryCard}
+                    onClick={() => showToast("Add to agent directory")}
+                  >
+                    <div className={styles.directoryAvatars} aria-hidden="true">
+                      <img
+                        className={styles.directoryAvatarsImage}
+                        src={directoryAvatars}
+                        alt=""
+                        width={63}
+                        height={44}
+                      />
+                    </div>
+                    <div className={styles.directoryText}>
+                      <span className={styles.directoryTitle}>Add to agent directory</span>
+                      <span className={styles.directoryDescription}>
+                        Everyone in your org will be able to find and use Ethan.
+                      </span>
+                    </div>
+                    <MoveArrowRight className={styles.directoryChevron} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!copyLinkInHeader ? (
+              <div className={styles.footerActions}>
+                {footerCopyLinkControl}
+                <Button kind="primary" size="medium">
+                  Done
+                </Button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+        </>
+      )}
 
       {toast && <div className={styles.toast}>{toast}</div>}
     </div>

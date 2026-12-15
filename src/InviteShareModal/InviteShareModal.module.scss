@@ -194,6 +194,16 @@
   color: var(--primary-text-color, #323338);
 }
 
+.headerLeading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  margin-top: -4px;
+  margin-left: -8px;
+}
+
 .headerActions {
   display: flex;
   align-items: center;
@@ -327,6 +337,8 @@
 .tabs {
   margin-top: 0;
   flex-shrink: 0;
+  /* Rebrand maps --primary-color to inverted (near-black); tabs should use brand. */
+  --primary-color: var(--brand-color, #792cdc);
 }
 
 .listSection {
@@ -416,7 +428,8 @@
  * The playground backdrop uses z-index: 2, so without this the menu
  * paints underneath the modal.
  */
-:global(.monday-style-dialog-content-wrapper:has(.invite-share-role-menu)) {
+:global(.monday-style-dialog-content-wrapper:has(.invite-share-role-menu)),
+:global(.monday-style-dialog-content-wrapper:has(.invite-share-copy-menu)) {
   z-index: 1000 !important;
 }
 
@@ -429,10 +442,27 @@
 }
 
 .roleOptionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
   color: var(--primary-text-color, #323338);
+}
+
+.roleValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ownerCrown {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--icon-color, #676879);
 }
 
 .roleOptionDescription {
@@ -487,48 +517,90 @@
   padding: 8px 0;
 }
 
-.generalAccessAvatar {
-  flex-shrink: 0;
-  color: var(--icon-color, #676879);
-
-  :global(svg) {
-    color: var(--icon-color, #676879);
-  }
-}
-
-.generalAccessIcon {
-  flex-shrink: 0;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--allgrey-background-color, #f6f7fb);
-  color: var(--icon-color, #676879);
-
-  svg {
-    width: 20px;
-    height: 20px;
-    color: inherit;
-  }
-}
-
-.generalAccessLabel {
+.privacyDropdownWrap {
   flex: 1;
+  min-width: 0;
+}
+
+.privacyDropdown {
+  width: 100%;
+}
+
+.privacyMenu {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 280px;
+}
+
+.privacyOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 0;
+  text-align: start;
+}
+
+.privacyOptionIcon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--icon-color, #676879);
+}
+
+.privacyOptionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.privacyOptionLabel {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--primary-text-color, #323338);
+}
+
+.privacyOptionDescription {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
   color: var(--secondary-text-color, #676879);
 }
 
+.privacyValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.privacyValueIcon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--icon-color, #676879);
+}
+
 .publicLinkRow,
-.exportRow {
+.exportRow,
+.externalLinkRow {
   display: flex;
   align-items: center;
   gap: 12px;
   padding-top: 4px;
+}
+
+.externalLinkRow {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
 }
 
 .publicLinkText {
@@ -559,7 +631,7 @@
   width: 100%;
   margin-top: 4px;
   padding: 8px;
-  border: 1px solid var(--ui-border-color, #c3c6d4);
+  border: 1px solid var(--layout-border-color, #e8e6de);
   border-radius: 8px;
   background: var(--allgrey-background-color, #f6f7fb);
   text-align: start;
@@ -618,6 +690,133 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.footerActionsEnd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.externalLinkScreen {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 4px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.externalLinkIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.externalLinkRoleBadge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--allgrey-background-color, #f6f7fb);
+  color: var(--primary-text-color, #323338);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.externalLinkSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.externalLinkSectionTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--primary-text-color, #323338);
+}
+
+.externalLinkCheckboxList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expiryDropdownWrap {
+  width: 100%;
+  max-width: 240px;
+}
+
+.expiryDropdown {
+  width: 100%;
+}
+
+.externalLinkField {
+  width: 100%;
+  max-width: 320px;
+}
+
+.externalLinkToggleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.externalLinkHint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.previousLinksList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.previousLinkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--layout-border-color, #e8e6de);
+  background: var(--allgrey-background-color, #f6f7fb);
+}
+
+.previousLinkText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.previousLinkUrl {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--primary-text-color, #323338);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previousLinkMeta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.previousLinkActions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin: -4px -4px 0 0;
 }
 
 .agentMeta {

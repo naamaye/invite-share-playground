@@ -5,6 +5,7 @@ export type {
   AccessFooterToggles,
   AssetPrivacyType,
   CopyLinkPosition,
+  ExternalLinkEntry,
   GeneralAccessRoleMode,
   InviteShareModalProps,
   ListVariant,
@@ -16,6 +17,7 @@ export type {
 export {
   ASSET_PRIVACY_TYPE_OPTIONS,
   COPY_LINK_POSITION_OPTIONS,
+  EXTERNAL_LINK_ENTRY_OPTIONS,
   SCREEN_HEIGHT_OPTIONS,
   SHARE_USE_CASE_OPTIONS,
   SHARE_USE_CASE_VARIANT_DEFAULTS,

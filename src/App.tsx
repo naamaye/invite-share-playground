@@ -4,6 +4,7 @@ import InviteShareModal from "./InviteShareModal";
 import {
   AssetPrivacyType,
   CopyLinkPosition,
+  ExternalLinkEntry,
   GeneralAccessRoleMode,
   ListVariant,
   SCREEN_HEIGHT_OPTIONS,
@@ -29,6 +30,7 @@ type PlaygroundState = {
   generalAccessRoleMode: GeneralAccessRoleMode;
   assetPrivacyType: AssetPrivacyType;
   copyLinkPosition: CopyLinkPosition;
+  externalLinkEntry: ExternalLinkEntry;
   screenHeight: ScreenHeight;
   showScreenBackground: boolean;
   viewMode: ViewMode;
@@ -40,6 +42,7 @@ const LIST_VALUES = new Set(["max-no-scroll", "with-scroll", "empty"]);
 const ROLE_VALUES = new Set(["none", "readonly", "editable"]);
 const ASSET_PRIVACY_VALUES = new Set(["main", "private", "shareable"]);
 const COPY_LINK_VALUES = new Set(["footer", "header"]);
+const EXTERNAL_LINK_ENTRY_VALUES = new Set(["footer-row", "copy-menu"]);
 const SCREEN_VALUES = new Set([720, 800, 900, 1080]);
 const VIEW_VALUES = new Set(["live", "compare"]);
 
@@ -49,6 +52,7 @@ const DEFAULT_STATE: PlaygroundState = {
   listVariant: "max-no-scroll",
   assetPrivacyType: "private",
   copyLinkPosition: "footer",
+  externalLinkEntry: "copy-menu",
   screenHeight: 720,
   showScreenBackground: false,
   viewMode: "live",
@@ -73,6 +77,7 @@ function readStateFromUrl(): PlaygroundState {
   const roleRaw = params.get("generalAccessRoleMode");
   const assetPrivacyRaw = params.get("assetPrivacyType");
   const copyLinkRaw = params.get("copyLinkPosition");
+  const externalLinkEntryRaw = params.get("externalLinkEntry");
   const screenRaw = params.get("screenHeight");
   const screenHeight = screenRaw ? Number(screenRaw) : DEFAULT_STATE.screenHeight;
   const viewModeRaw = params.get("viewMode");
@@ -103,6 +108,10 @@ function readStateFromUrl(): PlaygroundState {
       copyLinkRaw && COPY_LINK_VALUES.has(copyLinkRaw)
         ? (copyLinkRaw as CopyLinkPosition)
         : DEFAULT_STATE.copyLinkPosition,
+    externalLinkEntry:
+      externalLinkEntryRaw && EXTERNAL_LINK_ENTRY_VALUES.has(externalLinkEntryRaw)
+        ? (externalLinkEntryRaw as ExternalLinkEntry)
+        : DEFAULT_STATE.externalLinkEntry,
     screenHeight: SCREEN_VALUES.has(screenHeight)
       ? (screenHeight as ScreenHeight)
       : DEFAULT_STATE.screenHeight,
@@ -129,6 +138,7 @@ function stateToSearchParams(state: PlaygroundState): URLSearchParams {
   params.set("generalAccessRoleMode", state.generalAccessRoleMode);
   params.set("assetPrivacyType", state.assetPrivacyType);
   params.set("copyLinkPosition", state.copyLinkPosition);
+  params.set("externalLinkEntry", state.externalLinkEntry);
   params.set("screenHeight", String(state.screenHeight));
   params.set("showScreenBackground", String(state.showScreenBackground));
   params.set("viewMode", state.viewMode);
@@ -183,6 +193,19 @@ const COPY_LINK_OPTIONS = [
     value: "header",
     text: "Header",
     tooltipContent: "Copy link in the top-right next to close",
+  },
+];
+
+const EXTERNAL_LINK_ENTRY_OPTIONS = [
+  {
+    value: "footer-row",
+    text: "Footer row",
+    tooltipContent: "External link as a row under General access",
+  },
+  {
+    value: "copy-menu",
+    text: "Copy menu",
+    tooltipContent: "External link under the Copy link dropdown",
   },
 ];
 
@@ -259,7 +282,7 @@ export default function App() {
                 onChange={value => patch({ showGeneralAccess: value })}
               />
               <AccessToggle
-                label="Public link"
+                label="External link"
                 checked={state.showPublicLink}
                 onChange={value => patch({ showPublicLink: value })}
               />
@@ -267,11 +290,6 @@ export default function App() {
                 label="Directory"
                 checked={state.showAddToDirectory}
                 onChange={value => patch({ showAddToDirectory: value })}
-              />
-              <AccessToggle
-                label="Export"
-                checked={state.showExport}
-                onChange={value => patch({ showExport: value })}
               />
             </div>
           </div>
@@ -317,6 +335,17 @@ export default function App() {
               options={COPY_LINK_OPTIONS}
               onSelect={value => patch({ copyLinkPosition: value as CopyLinkPosition })}
               groupAriaLabel="Copy link position"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>External link entry</span>
+            <ButtonGroup
+              value={state.externalLinkEntry}
+              options={EXTERNAL_LINK_ENTRY_OPTIONS}
+              onSelect={value => patch({ externalLinkEntry: value as ExternalLinkEntry })}
+              groupAriaLabel="External link entry point"
               size="xs"
               kind="secondary"
             />
@@ -400,12 +429,13 @@ export default function App() {
                   showGeneralAccess={state.showGeneralAccess}
                   showPublicLink={state.showPublicLink}
                   showAddToDirectory={state.showAddToDirectory}
-                  showExport={state.showExport}
                   tabsMode={state.tabsMode}
                   listVariant={state.listVariant}
                   generalAccessRoleMode={state.generalAccessRoleMode}
                   assetPrivacyType={state.assetPrivacyType}
+                  onAssetPrivacyTypeChange={value => patch({ assetPrivacyType: value })}
                   copyLinkPosition={state.copyLinkPosition}
+                  externalLinkEntry={state.externalLinkEntry}
                   screenHeight={state.screenHeight}
                   showEnvironment={state.showScreenBackground}
                 />
@@ -419,12 +449,13 @@ export default function App() {
               showGeneralAccess={state.showGeneralAccess}
               showPublicLink={state.showPublicLink}
               showAddToDirectory={state.showAddToDirectory}
-              showExport={state.showExport}
               tabsMode={state.tabsMode}
               listVariant={state.listVariant}
               generalAccessRoleMode={state.generalAccessRoleMode}
               assetPrivacyType={state.assetPrivacyType}
+              onAssetPrivacyTypeChange={value => patch({ assetPrivacyType: value })}
               copyLinkPosition={state.copyLinkPosition}
+              externalLinkEntry={state.externalLinkEntry}
               screenHeight={state.screenHeight}
               showEnvironment={state.showScreenBackground}
             />

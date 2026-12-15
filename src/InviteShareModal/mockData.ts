@@ -131,14 +131,14 @@ const EXTRA_PEOPLE: Person[] = [
 ];
 
 /**
- * Source pool for the no-scroll list variant (up to 6).
+ * Source pool for the no-scroll list variant (up to 7).
  * InviteShareModal slices by screen height + access footer extras,
  * then −1 when People/Agents tabs are on:
- * - 720: 4 / 3 / 2 / 1  (tabs: 3 / 2 / 1 / 0)
- * - 800: 5 / 4 / 3 / 2  (tabs: 4 / 3 / 2 / 1)
- * - 900+: 6 / 5 / 4 / 3 (tabs: 5 / 4 / 3 / 2)
+ * - 720: 5 / 4 / 3 / 2  (tabs: 4 / 3 / 2 / 1)
+ * - 800: 6 / 5 / 4 / 3  (tabs: 5 / 4 / 3 / 2)
+ * - 900+: 7 / 6 / 5 / 4 (tabs: 6 / 5 / 4 / 3)
  */
-export const PEOPLE_MAX_NO_SCROLL: Person[] = [...BASE_PEOPLE, ...EXTRA_PEOPLE.slice(0, 2)];
+export const PEOPLE_MAX_NO_SCROLL: Person[] = [...BASE_PEOPLE, ...EXTRA_PEOPLE.slice(0, 3)];
 
 /** Overflows the list area so the people list scrolls. */
 export const PEOPLE_WITH_SCROLL: Person[] = [...BASE_PEOPLE, ...EXTRA_PEOPLE];
