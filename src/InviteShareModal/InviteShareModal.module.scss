@@ -248,6 +248,11 @@
   overflow: hidden;
 }
 
+.attentionBanner {
+  width: 100%;
+  flex-shrink: 0;
+}
+
 .searchWrap {
   position: relative;
   z-index: 3;
@@ -362,16 +367,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* flex-basis 0 forces the list to take remaining space and scroll
+     instead of growing and getting clipped by the footer. */
+  flex: 1 1 0;
   min-height: 0;
-  /* Reserve scrollbar space so role dropdowns don't shift
-     when switching between scroll / no-scroll list variants. */
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding-right: 4px;
-}
-
-.peopleListScroll {
-  flex: 1;
 }
 
 .personRow,
@@ -406,15 +408,17 @@
 }
 
 .roleDropdownWrap {
-  flex-shrink: 0;
+  flex: 0 0 174px;
   box-sizing: border-box;
-  width: 168px;
-  max-width: 168px;
+  width: 174px;
+  min-width: 174px;
+  max-width: 174px;
 }
 
 .roleDropdown {
-  width: 100%;
-  max-width: 100%;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 
 /* Keep menu width matched to the trigger (Dropdown matchWidth). */
@@ -500,8 +504,20 @@
   z-index: 2;
 }
 
-.footerWithScroll {
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.08);
+.footerWithScroll::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20px;
+  height: 20px;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(0, 0, 0, 0.04) 45%,
+    transparent 100%
+  );
 }
 
 .footerAccess {
@@ -515,6 +531,13 @@
   align-items: center;
   gap: 8px;
   padding: 8px 0;
+
+  /* When a role control is present, privacy fills the rest after 174px + gap. */
+  &:has(.roleDropdownWrap) .privacyDropdownWrap {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: calc(100% - 174px - 8px);
+  }
 }
 
 .privacyDropdownWrap {
@@ -524,6 +547,8 @@
 
 .privacyDropdown {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .privacyMenu {
@@ -714,15 +739,16 @@
   gap: 8px;
 }
 
-.externalLinkRoleBadge {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--allgrey-background-color, #f6f7fb);
-  color: var(--primary-text-color, #323338);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
+.externalLinkAccessRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.externalLinkAccessRow .externalLinkHint {
+  flex: 1;
+  min-width: 0;
 }
 
 .externalLinkSection {

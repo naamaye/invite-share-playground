@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AttentionBox,
   Avatar,
   Button,
   Checkbox,
@@ -311,9 +312,12 @@ const ROLE_MENU_OPTIONS: RoleMenuOption[] = ROLE_OPTIONS.filter(
   description: option.description,
 }));
 
-/** Workspace share surface only exposes Owner + Contributor. */
+/** Workspace share surface exposes Owner + Contributor + Viewer. */
 const WORKSPACE_ROLE_MENU_OPTIONS: RoleMenuOption[] = ROLE_OPTIONS.filter(
-  option => option.value === "owner" || option.value === "contributor"
+  option =>
+    option.value === "owner" ||
+    option.value === "contributor" ||
+    option.value === "viewer"
 ).map(option => ({
   value: option.value,
   label: option.label,
@@ -345,7 +349,12 @@ function normalizePersonRole(role: PersonRole, workspaceRolesOnly: boolean): Per
   if (role === "default-editor") {
     return workspaceRolesOnly ? "contributor" : "editor";
   }
-  if (workspaceRolesOnly && role !== "owner" && role !== "contributor") {
+  if (
+    workspaceRolesOnly &&
+    role !== "owner" &&
+    role !== "contributor" &&
+    role !== "viewer"
+  ) {
     return "contributor";
   }
   return role;
@@ -565,6 +574,23 @@ function GeneralAccessPrivacyDropdown({
   );
 }
 
+function ParticipantsAttentionBanner({ onShare }: { onShare: () => void }) {
+  return (
+    <AttentionBox
+      className={styles.attentionBanner}
+      compact
+      icon={false}
+      text="3 participants don't have access yet"
+      link={{
+        text: "Share with participants",
+        href: "#",
+        disableNavigation: true,
+        onClick: onShare,
+      }}
+    />
+  );
+}
+
 function EnvironmentUnderlay() {
   return (
     <div className={styles.environment} aria-hidden="true">
@@ -621,6 +647,7 @@ export default function InviteShareModal({
   onAssetPrivacyTypeChange,
   copyLinkPosition = "footer",
   externalLinkEntry = "copy-menu",
+  attentionBoxPlacement = "off",
   screenHeight = 720,
   showEnvironment = true,
   className,
@@ -672,8 +699,13 @@ export default function InviteShareModal({
   const [generalAccessRole, setGeneralAccessRole] = useState<GeneralAccessRole>("editor");
   const [privacyType, setPrivacyType] = useState<AssetPrivacyType>(assetPrivacyType);
   const [toast, setToast] = useState<string | null>(null);
+  const [externalLinkBodyOverflows, setExternalLinkBodyOverflows] = useState(false);
+  const [peopleListOverflows, setPeopleListOverflows] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const externalLinkBodyRef = useRef<HTMLDivElement>(null);
+  const peopleListRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
 
   const showTabs = tabsOn;
   const modalHeight = Math.min(Math.round(screenHeight * 0.8), 700);
@@ -712,6 +744,91 @@ export default function InviteShareModal({
       setModalScreen("main");
     }
   }, [access.showPublicLink]);
+
+  useEffect(() => {
+    if (modalScreen !== "external-link") {
+      setExternalLinkBodyOverflows(false);
+      return;
+    }
+
+    const node = externalLinkBodyRef.current;
+    if (!node) return;
+
+    const updateOverflow = () => {
+      const canScrollMore =
+        node.scrollHeight > node.clientHeight + 1 &&
+        node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+      setExternalLinkBodyOverflows(canScrollMore);
+    };
+
+    updateOverflow();
+    node.addEventListener("scroll", updateOverflow, { passive: true });
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(node);
+
+    return () => {
+      node.removeEventListener("scroll", updateOverflow);
+      observer.disconnect();
+    };
+  }, [
+    modalScreen,
+    shareContent,
+    expiryPreset,
+    customExpiryDate,
+    passwordEnabled,
+    password,
+    createdLinks,
+    modalHeight,
+  ]);
+
+  useEffect(() => {
+    if (modalScreen !== "main" || isSearching) {
+      setPeopleListOverflows(false);
+      return;
+    }
+
+    let frame = 0;
+    const updateOverflow = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const node = peopleListRef.current;
+        if (!node) {
+          setPeopleListOverflows(false);
+          return;
+        }
+        const canScrollMore =
+          node.scrollHeight > node.clientHeight + 1 &&
+          node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+        setPeopleListOverflows(canScrollMore);
+      });
+    };
+
+    updateOverflow();
+    const node = peopleListRef.current;
+    node?.addEventListener("scroll", updateOverflow, { passive: true });
+    const observer = new ResizeObserver(updateOverflow);
+    if (node) observer.observe(node);
+    if (modalRef.current) observer.observe(modalRef.current);
+    if (footerRef.current) observer.observe(footerRef.current);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      node?.removeEventListener("scroll", updateOverflow);
+      observer.disconnect();
+    };
+  }, [
+    modalScreen,
+    isSearching,
+    people,
+    agents,
+    activeTab,
+    listVariant,
+    attentionBoxPlacement,
+    hasAccessFooter,
+    modalHeight,
+    showTabs,
+    copyLinkInHeader,
+  ]);
 
   const updatePrivacyType = (next: AssetPrivacyType) => {
     setPrivacyType(next);
@@ -914,6 +1031,15 @@ export default function InviteShareModal({
   );
 
   const isExternalLinkScreen = modalScreen === "external-link";
+  const showAttentionTop =
+    !isExternalLinkScreen && attentionBoxPlacement === "top";
+  const showAttentionFooter =
+    !isExternalLinkScreen && attentionBoxPlacement === "footer";
+  const attentionBanner = (
+    <ParticipantsAttentionBanner
+      onShare={() => showToast("Shared with participants")}
+    />
+  );
 
   const modal = (
     <div
@@ -943,13 +1069,20 @@ export default function InviteShareModal({
           </div>
 
           <div className={styles.body}>
-            <div className={styles.externalLinkScreen}>
+            <div className={styles.externalLinkScreen} ref={externalLinkBodyRef}>
               <div className={styles.externalLinkIntro}>
                 <p className={styles.sectionTitle}>Create external link</p>
-                <p className={styles.externalLinkHint}>
-                  Anyone with the link can view this {areaLabel}. Access is always Viewer.
-                </p>
-                <div className={styles.externalLinkRoleBadge}>Viewer</div>
+                <div className={styles.externalLinkAccessRow}>
+                  <p className={styles.externalLinkHint}>
+                    Anyone with the link can view this {areaLabel}.
+                  </p>
+                  <GeneralAccessRoleDropdown
+                    role="viewer"
+                    onChange={() => undefined}
+                    onEditPermissions={() => undefined}
+                    readOnly
+                  />
+                </div>
               </div>
 
               <div className={styles.externalLinkSection}>
@@ -1077,7 +1210,11 @@ export default function InviteShareModal({
             </div>
           </div>
 
-          <div className={styles.footer}>
+          <div
+            className={cx(styles.footer, {
+              [styles.footerWithScroll]: externalLinkBodyOverflows,
+            })}
+          >
             <div className={styles.footerActionsEnd}>
               <Button
                 kind="tertiary"
@@ -1108,6 +1245,8 @@ export default function InviteShareModal({
           </div>
 
           <div className={styles.body}>
+            {showAttentionTop ? attentionBanner : null}
+
             {showTabs && (
               <TabsContext activeTabId={activeTab}>
                 <TabList className={styles.tabs} activeTabId={activeTab} onTabChange={setActiveTab}>
@@ -1204,11 +1343,7 @@ export default function InviteShareModal({
             {!isSearching && (
               <div className={styles.listSection}>
                 <p className={styles.sectionTitle}>{listSectionTitle}</p>
-                <div
-                  className={cx(styles.peopleList, {
-                    [styles.peopleListScroll]: listVariant === "with-scroll",
-                  })}
-                >
+                <div ref={peopleListRef} className={styles.peopleList}>
                   {(!showTabs || activeTab === 0) &&
                     people.map(person => (
                       <div className={styles.personRow} key={person.id}>
@@ -1284,8 +1419,9 @@ export default function InviteShareModal({
           </div>
 
           <div
+            ref={footerRef}
             className={cx(styles.footer, {
-              [styles.footerWithScroll]: listVariant === "with-scroll",
+              [styles.footerWithScroll]: peopleListOverflows,
             })}
           >
             {hasAccessFooter && (
@@ -1365,6 +1501,8 @@ export default function InviteShareModal({
                 </Button>
               </div>
             ) : null}
+
+            {showAttentionFooter ? attentionBanner : null}
           </div>
         </>
       )}

@@ -3,6 +3,7 @@ export { default as InviteShareModal } from "./InviteShareModal";
 export type {
   AccessFooterMode,
   AccessFooterToggles,
+  AttentionBoxPlacement,
   AssetPrivacyType,
   CopyLinkPosition,
   ExternalLinkEntry,
@@ -16,6 +17,7 @@ export type {
 } from "./types";
 export {
   ASSET_PRIVACY_TYPE_OPTIONS,
+  ATTENTION_BOX_PLACEMENT_OPTIONS,
   COPY_LINK_POSITION_OPTIONS,
   EXTERNAL_LINK_ENTRY_OPTIONS,
   SCREEN_HEIGHT_OPTIONS,

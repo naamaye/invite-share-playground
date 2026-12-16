@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Button, ButtonGroup, Toggle } from "@vibe/core";
 import InviteShareModal from "./InviteShareModal";
 import {
+  AttentionBoxPlacement,
   AssetPrivacyType,
   CopyLinkPosition,
   ExternalLinkEntry,
@@ -31,6 +32,7 @@ type PlaygroundState = {
   assetPrivacyType: AssetPrivacyType;
   copyLinkPosition: CopyLinkPosition;
   externalLinkEntry: ExternalLinkEntry;
+  attentionBoxPlacement: AttentionBoxPlacement;
   screenHeight: ScreenHeight;
   showScreenBackground: boolean;
   viewMode: ViewMode;
@@ -43,6 +45,7 @@ const ROLE_VALUES = new Set(["none", "readonly", "editable"]);
 const ASSET_PRIVACY_VALUES = new Set(["main", "private", "shareable"]);
 const COPY_LINK_VALUES = new Set(["footer", "header"]);
 const EXTERNAL_LINK_ENTRY_VALUES = new Set(["footer-row", "copy-menu"]);
+const ATTENTION_BOX_VALUES = new Set(["off", "top", "footer"]);
 const SCREEN_VALUES = new Set([720, 800, 900, 1080]);
 const VIEW_VALUES = new Set(["live", "compare"]);
 
@@ -53,6 +56,7 @@ const DEFAULT_STATE: PlaygroundState = {
   assetPrivacyType: "private",
   copyLinkPosition: "footer",
   externalLinkEntry: "copy-menu",
+  attentionBoxPlacement: "off",
   screenHeight: 720,
   showScreenBackground: false,
   viewMode: "live",
@@ -78,6 +82,7 @@ function readStateFromUrl(): PlaygroundState {
   const assetPrivacyRaw = params.get("assetPrivacyType");
   const copyLinkRaw = params.get("copyLinkPosition");
   const externalLinkEntryRaw = params.get("externalLinkEntry");
+  const attentionBoxRaw = params.get("attentionBoxPlacement");
   const screenRaw = params.get("screenHeight");
   const screenHeight = screenRaw ? Number(screenRaw) : DEFAULT_STATE.screenHeight;
   const viewModeRaw = params.get("viewMode");
@@ -112,6 +117,10 @@ function readStateFromUrl(): PlaygroundState {
       externalLinkEntryRaw && EXTERNAL_LINK_ENTRY_VALUES.has(externalLinkEntryRaw)
         ? (externalLinkEntryRaw as ExternalLinkEntry)
         : DEFAULT_STATE.externalLinkEntry,
+    attentionBoxPlacement:
+      attentionBoxRaw && ATTENTION_BOX_VALUES.has(attentionBoxRaw)
+        ? (attentionBoxRaw as AttentionBoxPlacement)
+        : DEFAULT_STATE.attentionBoxPlacement,
     screenHeight: SCREEN_VALUES.has(screenHeight)
       ? (screenHeight as ScreenHeight)
       : DEFAULT_STATE.screenHeight,
@@ -139,6 +148,7 @@ function stateToSearchParams(state: PlaygroundState): URLSearchParams {
   params.set("assetPrivacyType", state.assetPrivacyType);
   params.set("copyLinkPosition", state.copyLinkPosition);
   params.set("externalLinkEntry", state.externalLinkEntry);
+  params.set("attentionBoxPlacement", state.attentionBoxPlacement);
   params.set("screenHeight", String(state.screenHeight));
   params.set("showScreenBackground", String(state.showScreenBackground));
   params.set("viewMode", state.viewMode);
@@ -206,6 +216,20 @@ const EXTERNAL_LINK_ENTRY_OPTIONS = [
     value: "copy-menu",
     text: "Copy menu",
     tooltipContent: "External link under the Copy link dropdown",
+  },
+];
+
+const ATTENTION_BOX_OPTIONS = [
+  { value: "off", text: "Off", tooltipContent: "No participants attention banner" },
+  {
+    value: "top",
+    text: "Top",
+    tooltipContent: "Under the title, above search",
+  },
+  {
+    value: "footer",
+    text: "Footer",
+    tooltipContent: "At the very bottom of the modal, under Done",
   },
 ];
 
@@ -351,6 +375,19 @@ export default function App() {
             />
           </div>
           <div className={styles.control}>
+            <span className={styles.controlLabel}>Attention box</span>
+            <ButtonGroup
+              value={state.attentionBoxPlacement}
+              options={ATTENTION_BOX_OPTIONS}
+              onSelect={value =>
+                patch({ attentionBoxPlacement: value as AttentionBoxPlacement })
+              }
+              groupAriaLabel="Attention box placement"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
+          <div className={styles.control}>
             <span className={styles.controlLabel}>List</span>
             <ButtonGroup
               value={state.listVariant}
@@ -436,6 +473,7 @@ export default function App() {
                   onAssetPrivacyTypeChange={value => patch({ assetPrivacyType: value })}
                   copyLinkPosition={state.copyLinkPosition}
                   externalLinkEntry={state.externalLinkEntry}
+                  attentionBoxPlacement={state.attentionBoxPlacement}
                   screenHeight={state.screenHeight}
                   showEnvironment={state.showScreenBackground}
                 />
@@ -456,6 +494,7 @@ export default function App() {
               onAssetPrivacyTypeChange={value => patch({ assetPrivacyType: value })}
               copyLinkPosition={state.copyLinkPosition}
               externalLinkEntry={state.externalLinkEntry}
+              attentionBoxPlacement={state.attentionBoxPlacement}
               screenHeight={state.screenHeight}
               showEnvironment={state.showScreenBackground}
             />

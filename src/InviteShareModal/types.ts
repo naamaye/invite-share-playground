@@ -60,6 +60,8 @@ export type AssetPrivacyType = "main" | "private" | "shareable";
 export type CopyLinkPosition = "footer" | "header";
 /** Where External link is entered from when enabled. */
 export type ExternalLinkEntry = "footer-row" | "copy-menu";
+/** Participants attention banner placement (flow still being explored). */
+export type AttentionBoxPlacement = "off" | "top" | "footer";
 
 /** Independent footer access extras (playground toggles). */
 export type AccessFooterToggles = {
@@ -159,6 +161,13 @@ export interface InviteShareModalProps {
   onAssetPrivacyTypeChange?: (value: AssetPrivacyType) => void;
   /** Place Copy link in the footer (default) or top-right header. */
   copyLinkPosition?: CopyLinkPosition;
+  /**
+   * Participants attention banner:
+   * - off: hidden
+   * - top: under the title, above search
+   * - footer: at the very bottom of the modal, under Done
+   */
+  attentionBoxPlacement?: AttentionBoxPlacement;
   /**
    * Simulated browser viewport height in px.
    * Modal height is always 80% of this value.
@@ -293,6 +302,15 @@ export const EXTERNAL_LINK_ENTRY_OPTIONS: {
 }[] = [
   { value: "footer-row", label: "Footer row" },
   { value: "copy-menu", label: "Copy link menu" },
+];
+
+export const ATTENTION_BOX_PLACEMENT_OPTIONS: {
+  value: AttentionBoxPlacement;
+  label: string;
+}[] = [
+  { value: "off", label: "Off" },
+  { value: "top", label: "Top" },
+  { value: "footer", label: "Footer" },
 ];
 
 export function shareAreaLabel(useCase: ShareUseCase): string {
