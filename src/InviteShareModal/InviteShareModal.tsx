@@ -6,6 +6,10 @@ import {
   Checkbox,
   Dropdown,
   IconButton,
+  Label,
+  Menu,
+  MenuButton,
+  MenuDivider,
   MenuItem,
   Search,
   SplitButton,
@@ -19,6 +23,8 @@ import {
 import {
   CloseSmall,
   Delete,
+  DropdownChevronDown,
+  DropdownChevronRight,
   Edit,
   Globe,
   Guest,
@@ -26,7 +32,6 @@ import {
   Link,
   Locked,
   MoveArrowLeft,
-  MoveArrowRight,
 } from "@vibe/icons";
 import cx from "classnames";
 import styles from "./InviteShareModal.module.scss";
@@ -60,19 +65,19 @@ const EMAIL_LIKE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 
 type AccessIcon = React.FC<React.SVGProps<SVGSVGElement>>;
 
-/** Main / account-wide — building. */
-const MainAssetIcon: AccessIcon = props => (
+/** Accounts — from Invite/share Figma mapping (not in @vibe/icons). */
+const AccountsIcon: AccessIcon = props => (
   <svg
-    width="20"
-    height="20"
-    viewBox="0 0 20 20"
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
     {...props}
   >
     <path
-      d="M2.99634 4C2.99634 3.0335 3.77984 2.25 4.74634 2.25H15.2539C16.2204 2.25 17.0039 3.0335 17.0039 4V16C17.0039 16.0848 16.9979 16.1683 16.9862 16.25H18.246C18.6602 16.25 18.996 16.5857 18.996 17C18.996 17.4142 18.6602 17.75 18.246 17.75H15.2539H4.74634H1.75391C1.33969 17.75 1.00391 17.4142 1.00391 17C1.00391 16.5857 1.33969 16.25 1.75391 16.25H3.01406C3.00238 16.1683 2.99634 16.0848 2.99634 16V4ZM4.74634 16.25H7.01435C7.00264 16.1682 6.99658 16.0846 6.99658 15.9997V12.7539C6.99658 11.7874 7.78009 11.0039 8.74658 11.0039H11.254C12.2204 11.0039 13.004 11.7874 13.004 12.7539V15.9997C13.004 16.0846 12.9979 16.1682 12.9862 16.25H15.2539C15.392 16.25 15.5039 16.138 15.5039 16V4C15.5039 3.86192 15.392 3.75 15.2539 3.75H4.74634C4.60827 3.75 4.49634 3.86192 4.49634 4V16C4.49634 16.138 4.60827 16.25 4.74634 16.25ZM8.74658 12.5039C8.60851 12.5039 8.49658 12.6158 8.49658 12.7539V15.9997C8.49658 16.1377 8.60851 16.2497 8.74658 16.2497H11.254C11.392 16.2497 11.504 16.1377 11.504 15.9997V12.7539C11.504 12.6158 11.392 12.5039 11.254 12.5039H8.74658ZM9.00006 6C9.00006 6.55228 8.55235 7 8.00006 7C7.44778 7 7.00006 6.55228 7.00006 6C7.00006 5.44771 7.44778 5 8.00006 5C8.55235 5 9.00006 5.44771 9.00006 6ZM8.00006 10C8.55235 10 9.00006 9.55228 9.00006 9C9.00006 8.44771 8.55235 8 8.00006 8C7.44778 8 7.00006 8.44771 7.00006 9C7.00006 9.55228 7.44778 10 8.00006 10ZM13.0001 6C13.0001 6.55228 12.5523 7 12.0001 7C11.4478 7 11.0001 6.55228 11.0001 6C11.0001 5.44771 11.4478 5 12.0001 5C12.5523 5 13.0001 5.44771 13.0001 6ZM12.0001 10C12.5523 10 13.0001 9.55228 13.0001 9C13.0001 8.44771 12.5523 8 12.0001 8C11.4478 8 11.0001 8.44771 11.0001 9C11.0001 9.55228 11.4478 10 12.0001 10Z"
+      d="M2.39707 3.1998C2.39707 2.4266 3.02387 1.7998 3.79707 1.7998H12.2031C12.9763 1.7998 13.6031 2.4266 13.6031 3.1998V12.7998C13.6031 12.8677 13.5983 12.9345 13.589 12.9998H14.5968C14.9282 12.9998 15.1968 13.2684 15.1968 13.5998C15.1968 13.9312 14.9282 14.1998 14.5968 14.1998H12.2031H3.79707H1.40313C1.07175 14.1998 0.803125 13.9312 0.803125 13.5998C0.803125 13.2684 1.07175 12.9998 1.40313 12.9998H2.41124C2.4019 12.9345 2.39707 12.8677 2.39707 12.7998V3.1998ZM3.79707 12.9998H5.61148C5.60211 12.9344 5.59726 12.8675 5.59726 12.7996V10.203C5.59726 9.42976 6.22407 8.80296 6.99726 8.80296H9.0032C9.77632 8.80296 10.4032 9.42976 10.4032 10.203V12.7996C10.4032 12.8675 10.3983 12.9344 10.389 12.9998H12.2031C12.3136 12.9998 12.4031 12.9102 12.4031 12.7998V3.1998C12.4031 3.08934 12.3136 2.9998 12.2031 2.9998H3.79707C3.68661 2.9998 3.59707 3.08934 3.59707 3.1998V12.7998C3.59707 12.9102 3.68661 12.9998 3.79707 12.9998ZM6.99726 10.003C6.88681 10.003 6.79726 10.0925 6.79726 10.203V12.7996C6.79726 12.91 6.88681 12.9996 6.99726 12.9996H9.0032C9.1136 12.9996 9.2032 12.91 9.2032 12.7996V10.203C9.2032 10.0925 9.1136 10.003 9.0032 10.003H6.99726ZM7.20005 4.7998C7.20005 5.24163 6.84188 5.5998 6.40005 5.5998C5.95822 5.5998 5.60005 5.24163 5.60005 4.7998C5.60005 4.35797 5.95822 3.9998 6.40005 3.9998C6.84188 3.9998 7.20005 4.35797 7.20005 4.7998ZM6.40005 7.9998C6.84188 7.9998 7.20005 7.64163 7.20005 7.1998C7.20005 6.75797 6.84188 6.3998 6.40005 6.3998C5.95822 6.3998 5.60005 6.75797 5.60005 7.1998C5.60005 7.64163 5.95822 7.9998 6.40005 7.9998ZM10.4001 4.7998C10.4001 5.24163 10.0418 5.5998 9.60008 5.5998C9.15824 5.5998 8.80008 5.24163 8.80008 4.7998C8.80008 4.35797 9.15824 3.9998 9.60008 3.9998C10.0418 3.9998 10.4001 4.35797 10.4001 4.7998ZM9.60008 7.9998C10.0418 7.9998 10.4001 7.64163 10.4001 7.1998C10.4001 6.75797 10.0418 6.3998 9.60008 6.3998C9.15824 6.3998 8.80008 6.75797 8.80008 7.1998C8.80008 7.64163 9.15824 7.9998 9.60008 7.9998Z"
       fillRule="evenodd"
       clipRule="evenodd"
       fill="currentColor"
@@ -98,7 +103,7 @@ const PRIVACY_MENU_OPTIONS: PrivacyMenuOption[] = [
     value: "main",
     label: "Anyone in the account",
     description: "Anyone in the account with the link can view",
-    Icon: MainAssetIcon,
+    Icon: AccountsIcon,
   },
   {
     value: "shareable",
@@ -111,6 +116,103 @@ const PRIVACY_MENU_OPTIONS: PrivacyMenuOption[] = [
 function privacyOptionFor(type: AssetPrivacyType): PrivacyMenuOption {
   return (
     PRIVACY_MENU_OPTIONS.find(option => option.value === type) ?? PRIVACY_MENU_OPTIONS[0]
+  );
+}
+
+const ACCOUNT_ACCESS_LABEL = "monday.com Ltd.";
+
+function generalAccessEntityDescription(
+  privacy: AssetPrivacyType,
+  role: GeneralAccessRole
+): string {
+  if (privacy === "main") {
+    if (role === "viewer") return "Anyone in this group with the link can view";
+    if (role === "contributor" || role === "assigned-contributor") {
+      return "Anyone in this group with the link can contribute";
+    }
+    return "Anyone in this group with the link can edit";
+  }
+  return privacyOptionFor(privacy).description;
+}
+
+function privacyTriggerLabel(privacy: AssetPrivacyType): string {
+  if (privacy === "main") return ACCOUNT_ACCESS_LABEL;
+  return privacyOptionFor(privacy).label;
+}
+
+function v2GeneralAccessHint(privacy: AssetPrivacyType): string {
+  if (privacy === "main") {
+    return "Org members can access this file via search, the file browser, or a link.";
+  }
+  if (privacy === "shareable") {
+    return "Anyone on the internet with the link can open this file.";
+  }
+  return "Only people with access can find and view.";
+}
+
+function v2AccessLevelFromRole(role: GeneralAccessRole): "view" | "edit" {
+  return role === "viewer" ? "view" : "edit";
+}
+
+function v2RoleFromAccessLevel(level: "view" | "edit"): GeneralAccessRole {
+  return level === "view" ? "viewer" : "editor";
+}
+
+type AccessLevelOption = { value: "view" | "edit"; label: string };
+
+const V2_ACCESS_LEVEL_OPTIONS: AccessLevelOption[] = [
+  { value: "view", label: "Viewer" },
+  { value: "edit", label: "Editor" },
+];
+
+function accessLevelOptionFor(level: "view" | "edit"): AccessLevelOption {
+  return (
+    V2_ACCESS_LEVEL_OPTIONS.find(option => option.value === level) ?? V2_ACCESS_LEVEL_OPTIONS[1]
+  );
+}
+
+/** Figma Invite/share mapping — medium square icon avatar per privacy option. */
+function PrivacyAccessAvatar({ privacy }: { privacy: AssetPrivacyType }) {
+  const { Icon, label } = privacyOptionFor(privacy);
+  return (
+    <div className={styles.privacyAccessAvatar} aria-hidden title={label}>
+      <Icon className={styles.privacyAccessAvatarIcon} />
+    </div>
+  );
+}
+
+function GeneralAccessPrivacyMenu({
+  value,
+  onChange,
+  trigger,
+}: {
+  value: AssetPrivacyType;
+  onChange: (value: AssetPrivacyType) => void;
+  trigger: React.ComponentProps<typeof MenuButton>["triggerElement"];
+}) {
+  return (
+    <MenuButton
+      className={styles.privacyMenuButton}
+      closeMenuOnItemClick
+      dialogClassName="invite-share-role-menu"
+      dialogPosition="bottom-start"
+      zIndex={1000}
+      aria-label="General access"
+      triggerElement={trigger}
+    >
+      <Menu id="general-access-privacy-menu" size="medium">
+        {PRIVACY_MENU_OPTIONS.map(option => (
+          <MenuItem
+            key={option.value}
+            title={option.label}
+            // Vibe SubIcon typing is stricter than our AccessIcon / Locked / Globe mix.
+            icon={option.Icon as never}
+            selected={option.value === value}
+            onClick={() => onChange(option.value)}
+          />
+        ))}
+      </Menu>
+    </MenuButton>
   );
 }
 
@@ -312,6 +414,13 @@ const ROLE_MENU_OPTIONS: RoleMenuOption[] = ROLE_OPTIONS.filter(
   description: option.description,
 }));
 
+/** Variants mode — includes Owner in the people role menu. */
+const VARIANT_ROLE_MENU_OPTIONS: RoleMenuOption[] = ROLE_OPTIONS.map(option => ({
+  value: option.value,
+  label: option.label,
+  description: option.description,
+}));
+
 /** Workspace share surface exposes Owner + Contributor + Viewer. */
 const WORKSPACE_ROLE_MENU_OPTIONS: RoleMenuOption[] = ROLE_OPTIONS.filter(
   option =>
@@ -333,6 +442,14 @@ const WORKSPACE_ROLE_MENU_GROUPS = [
   { options: WORKSPACE_ROLE_MENU_OPTIONS },
   { options: [{ value: EDIT_PERMISSIONS_VALUE, label: EDIT_PERMISSIONS_OPTION.label }] },
 ];
+
+function personRoleMenuOptions(
+  workspaceRolesOnly: boolean,
+  selectionControl: "dropdown" | "menu"
+): RoleMenuOption[] {
+  if (selectionControl === "menu") return VARIANT_ROLE_MENU_OPTIONS;
+  return workspaceRolesOnly ? WORKSPACE_ROLE_MENU_OPTIONS : ROLE_MENU_OPTIONS;
+}
 
 const GENERAL_ACCESS_MENU_OPTIONS: RoleMenuOption[] = GENERAL_ACCESS_OPTIONS.map(option => ({
   value: option.value,
@@ -360,12 +477,17 @@ function normalizePersonRole(role: PersonRole, workspaceRolesOnly: boolean): Per
   return role;
 }
 
-function roleOptionFor(role: PersonRole, workspaceRolesOnly: boolean): RoleMenuOption {
-  const normalized = normalizePersonRole(role, workspaceRolesOnly);
-  const options = workspaceRolesOnly ? WORKSPACE_ROLE_MENU_OPTIONS : ROLE_MENU_OPTIONS;
+function roleOptionFor(
+  role: PersonRole,
+  workspaceRolesOnly: boolean,
+  selectionControl: "dropdown" | "menu" = "dropdown"
+): RoleMenuOption {
+  const normalized =
+    selectionControl === "menu" ? role : normalizePersonRole(role, workspaceRolesOnly);
+  const options = personRoleMenuOptions(workspaceRolesOnly, selectionControl);
   if (normalized === "owner") {
     return (
-      WORKSPACE_ROLE_MENU_OPTIONS.find(option => option.value === "owner") ?? {
+      options.find(option => option.value === "owner") ?? {
         value: "owner",
         label: "Owner",
         description: "Manage the board and edit everything.",
@@ -440,19 +562,114 @@ function RoleValueContent({ option }: { option: RoleMenuOption }) {
   );
 }
 
+/** Right chevron for V2 General access → Share settings. */
+function NavChevronRight(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+      {...props}
+    >
+      <path
+        d="M12.7604 10.5582C13.0799 10.2499 13.0799 9.75007 12.7604 9.44176L8.39672 5.23123C8.0772 4.92292 7.55916 4.92292 7.23964 5.23123C6.92012 5.53954 6.92012 6.03941 7.23964 6.34772L11.0247 10L7.23964 13.6523C6.92012 13.9606 6.92012 14.4605 7.23964 14.7688C7.55916 15.0771 8.0772 15.0771 8.39672 14.7688L12.7604 10.5582Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Variants-mode menu trigger: Vibe tertiary Medium + chevron. */
+function SelectionMenuTriggerButton({
+  children,
+  leftIcon,
+  className,
+  size = "small",
+  ...props
+}: React.ComponentProps<typeof Button> & {
+  leftIcon?: React.ComponentProps<typeof Button>["leftIcon"];
+}) {
+  return (
+    <Button
+      kind="tertiary"
+      size={size}
+      rightIcon={DropdownChevronDown}
+      leftIcon={leftIcon}
+      {...props}
+      className={cx(styles.selectionMenuTrigger, className)}
+    >
+      {children}
+    </Button>
+  );
+}
+
 function RoleDropdown({
   role,
   onChange,
   onEditPermissions,
   ariaLabel,
   workspaceRolesOnly = false,
+  selectionControl = "dropdown",
+  readOnly = false,
 }: {
   role: PersonRole;
   onChange: (role: PersonRole) => void;
   onEditPermissions: () => void;
   ariaLabel: string;
   workspaceRolesOnly?: boolean;
+  selectionControl?: "dropdown" | "menu";
+  readOnly?: boolean;
 }) {
+  const current = roleOptionFor(role, workspaceRolesOnly, selectionControl);
+  const options = personRoleMenuOptions(workspaceRolesOnly, selectionControl);
+
+  if (selectionControl === "menu") {
+    if (readOnly) {
+      return (
+        <div className={styles.roleDropdownWrap}>
+          <span className={styles.personRoleReadonly} aria-label={ariaLabel}>
+            {current.label}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.roleDropdownWrap}>
+        <MenuButton
+          className={styles.roleMenuButton}
+          closeMenuOnItemClick
+          dialogClassName="invite-share-role-menu"
+          dialogPosition="bottom-end"
+          zIndex={1000}
+          aria-label={ariaLabel}
+          triggerElement={props => (
+            <SelectionMenuTriggerButton {...props}>{current.label}</SelectionMenuTriggerButton>
+          )}
+        >
+          <Menu id="person-role-menu" size="medium">
+            {options.map(option => (
+              <MenuItem
+                key={option.value}
+                title={option.label}
+                selected={option.value === current.value}
+                onClick={() => onChange(option.value as PersonRole)}
+              />
+            ))}
+            <MenuDivider />
+            <MenuItem
+              title={EDIT_PERMISSIONS_OPTION.label}
+              icon={Edit}
+              onClick={onEditPermissions}
+            />
+          </Menu>
+        </MenuButton>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.roleDropdownWrap}>
       <Dropdown
@@ -465,7 +682,7 @@ function RoleDropdown({
         menuWrapperClassName={cx(styles.roleMenu, "invite-share-role-menu")}
         optionRenderer={(option: RoleMenuOption) => <RoleOptionContent option={option} />}
         valueRenderer={(option: RoleMenuOption) => <RoleValueContent option={option} />}
-        value={roleOptionFor(role, workspaceRolesOnly)}
+        value={current}
         onChange={(option: RoleMenuOption) => {
           if (!option?.value) return;
           if (option.value === EDIT_PERMISSIONS_VALUE) {
@@ -485,12 +702,60 @@ function GeneralAccessRoleDropdown({
   onChange,
   onEditPermissions,
   readOnly = false,
+  selectionControl = "dropdown",
 }: {
   role: GeneralAccessRole;
   onChange: (role: GeneralAccessRole) => void;
   onEditPermissions: () => void;
   readOnly?: boolean;
+  selectionControl?: "dropdown" | "menu";
 }) {
+  const current = generalAccessOptionFor(role);
+
+  if (selectionControl === "menu") {
+    if (readOnly) {
+      return (
+        <div className={styles.roleDropdownWrap}>
+          <div className={styles.roleMenuReadonly} aria-label="General access role">
+            {current.label}
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.roleDropdownWrap}>
+        <MenuButton
+          className={styles.roleMenuButton}
+          closeMenuOnItemClick
+          dialogClassName="invite-share-role-menu"
+          dialogPosition="bottom-end"
+          zIndex={1000}
+          aria-label="General access role"
+          triggerElement={props => (
+            <SelectionMenuTriggerButton {...props}>{current.label}</SelectionMenuTriggerButton>
+          )}
+        >
+          <Menu id="general-access-role-menu" size="medium">
+            {GENERAL_ACCESS_MENU_OPTIONS.map(option => (
+              <MenuItem
+                key={option.value}
+                title={option.label}
+                selected={option.value === current.value}
+                onClick={() => onChange(option.value as GeneralAccessRole)}
+              />
+            ))}
+            <MenuDivider />
+            <MenuItem
+              title={EDIT_PERMISSIONS_OPTION.label}
+              icon={Edit}
+              onClick={onEditPermissions}
+            />
+          </Menu>
+        </MenuButton>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.roleDropdownWrap}>
       <Dropdown
@@ -504,7 +769,7 @@ function GeneralAccessRoleDropdown({
         menuWrapperClassName={cx(styles.roleMenu, "invite-share-role-menu")}
         optionRenderer={(option: RoleMenuOption) => <RoleOptionContent option={option} />}
         valueRenderer={(option: RoleMenuOption) => option.label}
-        value={generalAccessOptionFor(role)}
+        value={current}
         onChange={(option: RoleMenuOption) => {
           if (!option?.value) return;
           if (option.value === EDIT_PERMISSIONS_VALUE) {
@@ -546,11 +811,41 @@ function GeneralAccessPrivacyDropdown({
   value,
   onChange,
   readOnly = false,
+  selectionControl = "dropdown",
 }: {
   value: AssetPrivacyType;
   onChange: (value: AssetPrivacyType) => void;
   readOnly?: boolean;
+  selectionControl?: "dropdown" | "menu";
 }) {
+  const current = privacyOptionFor(value);
+
+  if (selectionControl === "menu") {
+    if (readOnly) {
+      return (
+        <div className={styles.privacyDropdownWrap}>
+          <div className={styles.privacyMenuReadonly} aria-label="General access">
+            <PrivacyValueContent option={current} />
+          </div>
+        </div>
+      );
+    }
+    const CurrentIcon = current.Icon;
+    return (
+      <div className={styles.privacyDropdownWrap}>
+        <GeneralAccessPrivacyMenu
+          value={value}
+          onChange={onChange}
+          trigger={props => (
+            <SelectionMenuTriggerButton {...props} leftIcon={CurrentIcon as never}>
+              {current.label}
+            </SelectionMenuTriggerButton>
+          )}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.privacyDropdownWrap}>
       <Dropdown
@@ -563,7 +858,7 @@ function GeneralAccessPrivacyDropdown({
         menuWrapperClassName={cx(styles.privacyMenu, "invite-share-role-menu")}
         optionRenderer={(option: PrivacyMenuOption) => <PrivacyOptionContent option={option} />}
         valueRenderer={(option: PrivacyMenuOption) => <PrivacyValueContent option={option} />}
-        value={privacyOptionFor(value)}
+        value={current}
         onChange={(option: PrivacyMenuOption) => {
           if (!option?.value) return;
           onChange(option.value);
@@ -646,12 +941,15 @@ export default function InviteShareModal({
   assetPrivacyType = "private",
   onAssetPrivacyTypeChange,
   copyLinkPosition = "footer",
-  externalLinkEntry = "copy-menu",
+  externalLinkEntry = "footer-row",
   attentionBoxPlacement = "off",
   screenHeight = 720,
   showEnvironment = true,
+  selectionControl = "dropdown",
+  designVersion,
   className,
 }: InviteShareModalProps) {
+  const isV2 = designVersion === "v2";
   const access = resolveAccessToggles({
     accessFooter,
     showGeneralAccess: showGeneralAccessProp,
@@ -674,12 +972,18 @@ export default function InviteShareModal({
   const [search, setSearch] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const workspaceRolesOnly = useCase === "workspace";
+  /* Variants menu layout uses Editor (design); use-cases keep workspace Contributor set. */
+  const workspaceRolesOnly = useCase === "workspace" && selectionControl !== "menu";
   const [people, setPeople] = useState<Person[]>(() =>
     peopleForVariant(listVariant, screenHeight, workspaceRolesOnly, accessExtras, tabsOn)
   );
   const [agents, setAgents] = useState<Agent[]>(() => agentsForVariant(listVariant));
-  const [modalScreen, setModalScreen] = useState<"main" | "external-link">("main");
+  const [modalScreen, setModalScreen] = useState<
+    "main" | "external-link" | "general-access-settings"
+  >("main");
+  const [draftPrivacyType, setDraftPrivacyType] = useState<AssetPrivacyType>(assetPrivacyType);
+  const [draftAccessLevel, setDraftAccessLevel] = useState<"view" | "edit">("edit");
+  const [viewersCanExport, setViewersCanExport] = useState(true);
   const [shareContent, setShareContent] =
     useState<Record<ShareContentKey, boolean>>(DEFAULT_SHARE_CONTENT);
   const [expiryPreset, setExpiryPreset] = useState<ExpiryPreset>("30");
@@ -949,6 +1253,19 @@ export default function InviteShareModal({
 
   const openExternalLinkScreen = () => setModalScreen("external-link");
 
+  const openGeneralAccessSettings = () => {
+    setDraftPrivacyType(privacyType);
+    setDraftAccessLevel(v2AccessLevelFromRole(generalAccessRole));
+    setModalScreen("general-access-settings");
+  };
+
+  const saveGeneralAccessSettings = () => {
+    updatePrivacyType(draftPrivacyType);
+    setGeneralAccessRole(v2RoleFromAccessLevel(draftAccessLevel));
+    setModalScreen("main");
+    showToast("Share settings saved");
+  };
+
   const canCreateExternalLink =
     Object.values(shareContent).some(Boolean) &&
     (!passwordEnabled || password.trim().length > 0) &&
@@ -1015,7 +1332,7 @@ export default function InviteShareModal({
   const footerCopyLinkControl = externalLinkInCopyMenu ? (
     <SplitButton
       kind="tertiary"
-      size="medium"
+      size={selectionControl === "menu" ? "small" : "medium"}
       onClick={() => showToast("Link copied")}
       secondaryDialogContent={copyLinkMenu}
       secondaryDialogClassName="invite-share-copy-menu"
@@ -1025,16 +1342,25 @@ export default function InviteShareModal({
       Copy link
     </SplitButton>
   ) : (
-    <Button kind="tertiary" size="medium" onClick={() => showToast("Link copied")}>
+    <Button
+      kind="tertiary"
+      size={selectionControl === "menu" ? "small" : "medium"}
+      onClick={() => showToast("Link copied")}
+    >
       Copy link
     </Button>
   );
 
   const isExternalLinkScreen = modalScreen === "external-link";
+  const isGeneralAccessSettingsScreen = modalScreen === "general-access-settings";
   const showAttentionTop =
-    !isExternalLinkScreen && attentionBoxPlacement === "top";
+    !isExternalLinkScreen &&
+    !isGeneralAccessSettingsScreen &&
+    attentionBoxPlacement === "top";
   const showAttentionFooter =
-    !isExternalLinkScreen && attentionBoxPlacement === "footer";
+    !isExternalLinkScreen &&
+    !isGeneralAccessSettingsScreen &&
+    attentionBoxPlacement === "footer";
   const attentionBanner = (
     <ParticipantsAttentionBanner
       onShare={() => showToast("Shared with participants")}
@@ -1050,7 +1376,116 @@ export default function InviteShareModal({
       aria-label={`Share this ${areaLabel}`}
       style={{ height: modalHeight }}
     >
-      {isExternalLinkScreen ? (
+      {isGeneralAccessSettingsScreen ? (
+        <>
+          <div
+            className={cx(styles.header, {
+              [styles.headerMenu]: selectionControl === "menu",
+            })}
+          >
+            <div className={styles.headerLeading}>
+              <IconButton
+                icon={MoveArrowLeft}
+                size="small"
+                kind="tertiary"
+                aria-label="Back"
+                onClick={() => setModalScreen("main")}
+              />
+              <h2 className={styles.title}>Share settings</h2>
+            </div>
+            <div className={styles.headerActions}>
+              <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
+            </div>
+          </div>
+
+          <div className={styles.body}>
+            <div className={styles.shareSettingsScreen}>
+              <div className={styles.shareSettingsSection}>
+                <p className={styles.shareSettingsTitle}>Who can access</p>
+                <Dropdown
+                  className={styles.shareSettingsDropdown}
+                  size="medium"
+                  clearable={false}
+                  options={PRIVACY_MENU_OPTIONS}
+                  maxMenuHeight={280}
+                  menuWrapperClassName={cx(styles.privacyMenu, "invite-share-role-menu")}
+                  optionRenderer={(option: PrivacyMenuOption) => (
+                    <PrivacyOptionContent option={option} />
+                  )}
+                  valueRenderer={(option: PrivacyMenuOption) => (
+                    <PrivacyValueContent option={option} />
+                  )}
+                  value={privacyOptionFor(draftPrivacyType)}
+                  onChange={(option: PrivacyMenuOption) => {
+                    if (!option?.value) return;
+                    setDraftPrivacyType(option.value);
+                  }}
+                  aria-label="Who can access"
+                />
+                <p className={styles.shareSettingsHint}>{v2GeneralAccessHint(draftPrivacyType)}</p>
+              </div>
+
+              <div className={styles.shareSettingsSection}>
+                <p className={styles.shareSettingsSubtitle}>What can they do</p>
+                <Dropdown
+                  className={styles.shareSettingsDropdown}
+                  size="medium"
+                  clearable={false}
+                  options={V2_ACCESS_LEVEL_OPTIONS}
+                  maxMenuHeight={220}
+                  menuWrapperClassName={cx(styles.roleMenu, "invite-share-role-menu")}
+                  valueRenderer={(option: AccessLevelOption) => option.label}
+                  value={accessLevelOptionFor(draftAccessLevel)}
+                  onChange={(option: AccessLevelOption) => {
+                    if (!option?.value) return;
+                    setDraftAccessLevel(option.value);
+                  }}
+                  aria-label="What can they do"
+                />
+                <p className={styles.shareSettingsHint}>
+                  {draftAccessLevel === "view"
+                    ? "Can view and comment on this file."
+                    : "Can edit everything on this file."}
+                </p>
+              </div>
+
+              <div className={styles.shareSettingsDivider} />
+
+              <div className={styles.shareSettingsSection}>
+                <p className={styles.shareSettingsTitle}>Advanced</p>
+                <Checkbox
+                  className={styles.shareSettingsCheckbox}
+                  label="Discoverable via search"
+                  checked
+                  disabled
+                />
+                <div className={styles.shareSettingsCheckboxBlock}>
+                  <Checkbox
+                    className={styles.shareSettingsCheckbox}
+                    label="Viewers can copy, save, and export from this file"
+                    checked={viewersCanExport}
+                    onChange={event => setViewersCanExport(event.target.checked)}
+                  />
+                  <p className={styles.shareSettingsHint}>
+                    This setting applies to anyone in the file with can view access
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.footer}>
+            <div className={styles.shareSettingsFooter}>
+              <Button kind="secondary" size="medium" onClick={() => setModalScreen("main")}>
+                Cancel
+              </Button>
+              <Button kind="primary" size="medium" onClick={saveGeneralAccessSettings}>
+                Save
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : isExternalLinkScreen ? (
         <>
           <div className={styles.header}>
             <div className={styles.headerLeading}>
@@ -1081,6 +1516,7 @@ export default function InviteShareModal({
                     onChange={() => undefined}
                     onEditPermissions={() => undefined}
                     readOnly
+                    selectionControl={selectionControl}
                   />
                 </div>
               </div>
@@ -1108,23 +1544,51 @@ export default function InviteShareModal({
               <div className={styles.externalLinkSection}>
                 <p className={styles.externalLinkSectionTitle}>Expiration</p>
                 <div className={styles.expiryDropdownWrap}>
-                  <Dropdown
-                    className={styles.expiryDropdown}
-                    size="medium"
-                    clearable={false}
-                    searchable={false}
-                    options={EXPIRY_OPTIONS}
-                    maxMenuHeight={260}
-                    menuWrapperClassName={cx(styles.expiryMenu, "invite-share-role-menu")}
-                    valueRenderer={(option: ExpiryMenuOption) => option.label}
-                    optionRenderer={(option: ExpiryMenuOption) => option.label}
-                    value={EXPIRY_OPTIONS.find(option => option.value === expiryPreset)}
-                    onChange={(option: ExpiryMenuOption | null) => {
-                      if (!option?.value) return;
-                      setExpiryPreset(option.value);
-                    }}
-                    aria-label="Link expiration"
-                  />
+                  {selectionControl === "menu" ? (
+                    <MenuButton
+                      className={styles.expiryMenuButton}
+                      closeMenuOnItemClick
+                      dialogClassName="invite-share-role-menu"
+                      dialogPosition="bottom-start"
+                      zIndex={1000}
+                      aria-label="Link expiration"
+                      triggerElement={props => (
+                        <SelectionMenuTriggerButton {...props}>
+                          {EXPIRY_OPTIONS.find(option => option.value === expiryPreset)?.label ??
+                            "Expiration"}
+                        </SelectionMenuTriggerButton>
+                      )}
+                    >
+                      <Menu id="link-expiration-menu" size="medium">
+                        {EXPIRY_OPTIONS.map(option => (
+                          <MenuItem
+                            key={option.value}
+                            title={option.label}
+                            selected={option.value === expiryPreset}
+                            onClick={() => setExpiryPreset(option.value)}
+                          />
+                        ))}
+                      </Menu>
+                    </MenuButton>
+                  ) : (
+                    <Dropdown
+                      className={styles.expiryDropdown}
+                      size="medium"
+                      clearable={false}
+                      searchable={false}
+                      options={EXPIRY_OPTIONS}
+                      maxMenuHeight={260}
+                      menuWrapperClassName={cx(styles.expiryMenu, "invite-share-role-menu")}
+                      valueRenderer={(option: ExpiryMenuOption) => option.label}
+                      optionRenderer={(option: ExpiryMenuOption) => option.label}
+                      value={EXPIRY_OPTIONS.find(option => option.value === expiryPreset)}
+                      onChange={(option: ExpiryMenuOption | null) => {
+                        if (!option?.value) return;
+                        setExpiryPreset(option.value);
+                      }}
+                      aria-label="Link expiration"
+                    />
+                  )}
                 </div>
                 {expiryPreset === "custom" ? (
                   <TextField
@@ -1236,7 +1700,12 @@ export default function InviteShareModal({
         </>
       ) : (
         <>
-          <div className={styles.header}>
+          <div
+            className={cx(styles.header, {
+              [styles.headerMenu]: selectionControl === "menu",
+              [styles.headerMenuWithTabs]: selectionControl === "menu" && showTabs,
+            })}
+          >
             <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
             <div className={styles.headerActions}>
               {copyLinkInHeader ? copyLinkButton : null}
@@ -1286,7 +1755,13 @@ export default function InviteShareModal({
               )}
 
               {isSearching && (
-                <div className={styles.searchDropdown} role="listbox" aria-label="People">
+                <div
+                  className={cx(styles.searchDropdown, {
+                    [styles.searchDropdownMenu]: selectionControl === "menu",
+                  })}
+                  role="listbox"
+                  aria-label="People"
+                >
                   <div className={styles.searchSectionTitle}>People</div>
                   <div className={styles.searchResults}>
                     {showRequestInvite ? (
@@ -1346,10 +1821,26 @@ export default function InviteShareModal({
                 <div ref={peopleListRef} className={styles.peopleList}>
                   {(!showTabs || activeTab === 0) &&
                     people.map(person => (
-                      <div className={styles.personRow} key={person.id}>
+                      <div
+                        className={cx(styles.personRow, {
+                          [styles.personRowMenu]: selectionControl === "menu",
+                        })}
+                        key={person.id}
+                      >
                         <PersonAvatar person={person} />
                         <div className={styles.personInfo}>
-                          <div className={styles.personName}>{person.name}</div>
+                          <div className={styles.personNameRow}>
+                            <div className={styles.personName}>{person.name}</div>
+                            {selectionControl === "menu" && person.isExternal ? (
+                              <Label
+                                className={styles.externalLabel}
+                                text="External"
+                                kind="fill"
+                                color="primary"
+                                size="small"
+                              />
+                            ) : null}
+                          </div>
                           <div className={styles.personTitle}>{person.title}</div>
                         </div>
                         {person.isRequested ? (
@@ -1361,6 +1852,7 @@ export default function InviteShareModal({
                             onEditPermissions={() => showToast("Edit permissions")}
                             ariaLabel={`Role for ${person.name}`}
                             workspaceRolesOnly={workspaceRolesOnly}
+                            selectionControl={selectionControl}
                           />
                         )}
                       </div>
@@ -1369,7 +1861,12 @@ export default function InviteShareModal({
                   {showingAgentsTab &&
                     !isEmptyState &&
                     agents.map(agent => (
-                      <div className={styles.agentRow} key={agent.id}>
+                      <div
+                        className={cx(styles.agentRow, {
+                          [styles.personRowMenu]: selectionControl === "menu",
+                        })}
+                        key={agent.id}
+                      >
                         <AgentAvatar
                           size="medium"
                           src={agent.avatarUrl}
@@ -1388,6 +1885,7 @@ export default function InviteShareModal({
                           onEditPermissions={() => showToast("Edit permissions")}
                           ariaLabel={`Role for ${agent.name}`}
                           workspaceRolesOnly={workspaceRolesOnly}
+                          selectionControl={selectionControl}
                         />
                       </div>
                     ))}
@@ -1429,42 +1927,183 @@ export default function InviteShareModal({
                 {access.showGeneralAccess && (
                   <>
                     <p className={styles.sectionTitle}>General access</p>
-                    <div className={styles.generalAccessRow}>
-                      <GeneralAccessPrivacyDropdown
-                        value={privacyType}
-                        onChange={updatePrivacyType}
-                        readOnly={privacyReadOnly}
-                      />
-                      {(generalAccessRoleMode === "readonly" ||
-                        generalAccessRoleMode === "editable") && (
-                        <GeneralAccessRoleDropdown
-                          role={generalAccessRole}
-                          onChange={setGeneralAccessRole}
-                          onEditPermissions={() => showToast("Edit permissions")}
-                          readOnly={generalAccessRoleMode === "readonly"}
+                    {isV2 ? (
+                      <div
+                        className={cx(
+                          styles.generalAccessNavRow,
+                          styles.generalAccessRow,
+                          styles.generalAccessRowMenu,
+                          styles.generalAccessRowEntity
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className={styles.generalAccessNavMain}
+                          onClick={openGeneralAccessSettings}
+                          aria-label="Open share settings"
+                        >
+                          <div className={styles.generalAccessEntity}>
+                            <PrivacyAccessAvatar privacy={privacyType} />
+                            <div className={styles.generalAccessEntityText}>
+                              <span className={styles.generalAccessEntityLabel}>
+                                {privacyTriggerLabel(privacyType)}
+                              </span>
+                              <span className={styles.generalAccessEntityDescription}>
+                                {generalAccessEntityDescription(privacyType, generalAccessRole)}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                        {generalAccessRoleMode === "editable" ? (
+                          <div className={styles.roleDropdownWrap}>
+                            <SelectionMenuTriggerButton
+                              className={styles.roleMenuButton}
+                              rightIcon={NavChevronRight as never}
+                              onClick={openGeneralAccessSettings}
+                              aria-label="Open share settings"
+                            >
+                              {generalAccessOptionFor(generalAccessRole).label}
+                            </SelectionMenuTriggerButton>
+                          </div>
+                        ) : generalAccessRoleMode === "readonly" ? (
+                          <div className={styles.roleDropdownWrap}>
+                            <div
+                              className={styles.generalAccessNavRoleReadonly}
+                              aria-label="General access role"
+                            >
+                              {generalAccessOptionFor(generalAccessRole).label}
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : selectionControl === "menu" ? (
+                      <div
+                        className={cx(
+                          styles.generalAccessRow,
+                          styles.generalAccessRowMenu,
+                          styles.generalAccessRowEntity
+                        )}
+                      >
+                        <div className={styles.generalAccessEntity}>
+                          <PrivacyAccessAvatar privacy={privacyType} />
+                          <div className={styles.generalAccessEntityText}>
+                            {privacyReadOnly ? (
+                              <span className={styles.generalAccessEntityLabel}>
+                                {privacyTriggerLabel(privacyType)}
+                              </span>
+                            ) : (
+                              <GeneralAccessPrivacyMenu
+                                value={privacyType}
+                                onChange={updatePrivacyType}
+                                trigger={props => (
+                                  <SelectionMenuTriggerButton {...props} size="xs">
+                                    {privacyTriggerLabel(privacyType)}
+                                  </SelectionMenuTriggerButton>
+                                )}
+                              />
+                            )}
+                            <span className={styles.generalAccessEntityDescription}>
+                              {generalAccessEntityDescription(privacyType, generalAccessRole)}
+                            </span>
+                          </div>
+                        </div>
+                        {(generalAccessRoleMode === "readonly" ||
+                          generalAccessRoleMode === "editable") && (
+                          <GeneralAccessRoleDropdown
+                            role={generalAccessRole}
+                            onChange={setGeneralAccessRole}
+                            onEditPermissions={() => showToast("Edit permissions")}
+                            readOnly={generalAccessRoleMode === "readonly"}
+                            selectionControl="menu"
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div className={styles.generalAccessRow}>
+                        <GeneralAccessPrivacyDropdown
+                          value={privacyType}
+                          onChange={updatePrivacyType}
+                          readOnly={privacyReadOnly}
+                          selectionControl="dropdown"
                         />
-                      )}
-                    </div>
+                        {(generalAccessRoleMode === "readonly" ||
+                          generalAccessRoleMode === "editable") && (
+                          <GeneralAccessRoleDropdown
+                            role={generalAccessRole}
+                            onChange={setGeneralAccessRole}
+                            onEditPermissions={() => showToast("Edit permissions")}
+                            readOnly={generalAccessRoleMode === "readonly"}
+                            selectionControl="dropdown"
+                          />
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
 
-                {externalLinkInFooterRow && (
-                  <button
-                    type="button"
-                    className={styles.externalLinkRow}
-                    onClick={openExternalLinkScreen}
-                  >
-                    <div className={styles.publicLinkText}>
-                      <span className={styles.publicLinkTitle}>External link</span>
-                      <span className={styles.publicLinkDescription}>
-                        {createdLinks.length > 0
-                          ? `${createdLinks.length} link${createdLinks.length === 1 ? "" : "s"} · view only`
-                          : "Create an external link for view only access"}
-                      </span>
-                    </div>
-                    <MoveArrowRight className={styles.directoryChevron} />
-                  </button>
-                )}
+                {externalLinkInFooterRow &&
+                  (() => {
+                    const isDesignExternalLink =
+                      designVersion === "v1" ||
+                      designVersion === "v2" ||
+                      selectionControl === "menu";
+                    const externalLinkSummary =
+                      createdLinks.length > 0
+                        ? `${createdLinks.length} link${
+                            createdLinks.length === 1 ? "" : "s"
+                          } · view only`
+                        : "Create an external link for view only access";
+
+                    if (isDesignExternalLink) {
+                      return (
+                        <button
+                          type="button"
+                          className={cx(
+                            styles.generalAccessNavRow,
+                            styles.generalAccessRow,
+                            styles.generalAccessRowMenu,
+                            styles.generalAccessRowEntity,
+                            styles.externalLinkRowMenu
+                          )}
+                          onClick={openExternalLinkScreen}
+                          aria-label="External link"
+                        >
+                          <div className={styles.generalAccessEntity}>
+                            <div className={styles.privacyAccessAvatar} aria-hidden>
+                              <Link className={styles.privacyAccessAvatarIcon} />
+                            </div>
+                            <div className={styles.generalAccessEntityText}>
+                              <span className={styles.generalAccessEntityLabel}>
+                                External link
+                              </span>
+                              <span className={styles.generalAccessEntityDescription}>
+                                {externalLinkSummary}
+                              </span>
+                            </div>
+                          </div>
+                          <span className={styles.externalLinkNavChevron} aria-hidden>
+                            <DropdownChevronRight />
+                          </span>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        className={styles.externalLinkRow}
+                        onClick={openExternalLinkScreen}
+                      >
+                        <div className={styles.publicLinkText}>
+                          <span className={styles.publicLinkTitle}>External link</span>
+                          <span className={styles.publicLinkDescription}>
+                            {externalLinkSummary}
+                          </span>
+                        </div>
+                        <NavChevronRight className={styles.directoryChevron} />
+                      </button>
+                    );
+                  })()}
 
                 {access.showAddToDirectory && (
                   <button
@@ -1487,7 +2126,7 @@ export default function InviteShareModal({
                         Everyone in your org will be able to find and use Ethan.
                       </span>
                     </div>
-                    <MoveArrowRight className={styles.directoryChevron} />
+                    <NavChevronRight className={styles.directoryChevron} />
                   </button>
                 )}
               </div>

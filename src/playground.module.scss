@@ -107,11 +107,44 @@
   flex: 1;
 }
 
+.workspaceVariants {
+  justify-content: center;
+}
+
+.variantsHint {
+  flex: 0 0 168px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px;
+  box-sizing: border-box;
+}
+
+.variantsHintTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--primary-text-color, #323338);
+}
+
+.variantsHintBody {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-text-color, #676879);
+}
+
 .stage {
   flex: 1;
   min-width: 0;
   overflow: visible;
   padding-bottom: 24px;
+}
+
+.workspaceVariants .stage {
+  display: flex;
+  justify-content: center;
 }
 
 .compareStage {

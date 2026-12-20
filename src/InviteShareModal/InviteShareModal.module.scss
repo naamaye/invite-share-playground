@@ -182,6 +182,15 @@
   flex-shrink: 0;
 }
 
+/* Variants: header padding — 20px bottom without tabs, 12px with tabs. */
+.headerMenu {
+  padding: 24px 32px 20px;
+}
+
+.headerMenuWithTabs {
+  padding-bottom: 12px;
+}
+
 .title {
   margin: 0;
   flex: 1;
@@ -278,6 +287,11 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   overflow: hidden;
   z-index: 10;
+}
+
+/* Variants: people search results — shadow only, no border. */
+.searchDropdownMenu {
+  border: none;
 }
 
 .searchSectionTitle {
@@ -386,6 +400,17 @@
   flex-shrink: 0;
 }
 
+/* Variants: tertiary role menus sit in a right-aligned column. */
+.personRowMenu {
+  .roleDropdownWrap {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-inline-start: auto;
+  }
+}
+
 .personInfo {
   display: flex;
   flex-direction: column;
@@ -393,11 +418,29 @@
   flex: 1;
 }
 
+.personNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .personName {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
   color: var(--primary-text-color, #323338);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personRowMenu .personName {
+  font-weight: 500;
+}
+
+.externalLabel {
+  flex-shrink: 0;
 }
 
 .personTitle {
@@ -413,12 +456,62 @@
   width: 174px;
   min-width: 174px;
   max-width: 174px;
+
+  /* Menu triggers hug content instead of the dropdown column width. */
+  &:has(.roleMenuButton),
+  &:has(.roleMenuReadonly),
+  &:has(.selectionMenuTrigger) {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 
 .roleDropdown {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+}
+
+.roleMenuButton,
+.privacyMenuButton,
+.expiryMenuButton {
+  width: auto;
+  max-width: 100%;
+}
+
+.roleMenuReadonly,
+.privacyMenuReadonly {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--secondary-text-color, #676879);
+}
+
+/* Variants: read-only person role — plain text, no chevron. */
+.personRoleReadonly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--secondary-text-color, #676879);
+  white-space: nowrap;
+}
+
+/* Marker class for tertiary Medium Button triggers (Variants mode). */
+.selectionMenuTrigger {
+  max-width: 100%;
 }
 
 /* Keep menu width matched to the trigger (Dropdown matchWidth). */
@@ -524,6 +617,148 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* Match .peopleList so footer role controls share the list’s right edge. */
+  padding-right: 4px;
+}
+
+/* V2: same layout as V1 footer; row opens Share settings. */
+.generalAccessNavRow {
+  box-sizing: border-box;
+  margin-inline: -8px;
+  width: calc(100% + 16px);
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+
+  /* Beat shared .generalAccessRow* padding / border-radius: 0. */
+  &.generalAccessRow,
+  &.generalAccessRowMenu,
+  &.generalAccessRowEntity {
+    padding: 8px;
+    border-radius: 6px;
+  }
+
+  .generalAccessEntity {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .roleDropdownWrap {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-inline-start: auto;
+  }
+
+  /* Beat .generalAccessRowEntity:hover { background: transparent }. */
+  &:hover,
+  &.generalAccessRowEntity:hover {
+    background: var(--primary-background-hover-color, #e6e9ef);
+  }
+}
+
+.generalAccessNavMain {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color, #0073ea);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* Access role = readonly: label only, no chevron. */
+.generalAccessNavRoleReadonly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--primary-text-color, #323338);
+  white-space: nowrap;
+}
+
+
+.shareSettingsScreen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shareSettingsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shareSettingsTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--primary-text-color, #323338);
+}
+
+.shareSettingsSubtitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.shareSettingsHint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.shareSettingsDropdown {
+  width: 100%;
+}
+
+.shareSettingsDivider {
+  height: 1px;
+  background: var(--ui-border-color, #c3c6d4);
+  width: 100%;
+}
+
+.shareSettingsCheckbox {
+  align-self: flex-start;
+}
+
+.shareSettingsCheckboxBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shareSettingsFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
 }
 
 .generalAccessRow {
@@ -540,9 +775,105 @@
   }
 }
 
+/* Variants: matches Figma node 37:4211 — py 8, avatar 32, privacy XS. */
+.generalAccessRowMenu {
+  gap: 8px;
+  padding: 8px 0;
+  align-items: center;
+
+  .privacyDropdownWrap,
+  .roleDropdownWrap {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.generalAccessRowEntity {
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-radius: 0;
+
+  &:hover {
+    background: transparent;
+  }
+
+  .roleDropdownWrap {
+    margin-inline-start: auto;
+  }
+}
+
+.generalAccessEntity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 304px;
+}
+
+/* Figma Invite/share mapping — medium square icon avatar (Accounts / Locked / Globe). */
+.privacyAccessAvatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: var(--allgrey-background-color, #f6f7fb);
+  color: var(--icon-color, #676879);
+}
+
+.privacyAccessAvatarIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.generalAccessEntityText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+
+  /* XS tertiary already has 8px side padding — match description to that. */
+  .selectionMenuTrigger {
+    margin-inline-start: 0;
+    height: 24px;
+    max-height: 24px;
+    min-height: 24px;
+  }
+}
+
+.generalAccessEntityLabel {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--primary-text-color, #323338);
+  padding-inline: 8px;
+}
+
+.generalAccessEntityDescription {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--secondary-text-color, #676879);
+  padding-inline: 8px;
+}
+
 .privacyDropdownWrap {
   flex: 1;
   min-width: 0;
+
+  &:has(.privacyMenuButton),
+  &:has(.privacyMenuReadonly) {
+    flex: 0 0 auto;
+  }
 }
 
 .privacyDropdown {
@@ -626,6 +957,47 @@
   cursor: pointer;
   font: inherit;
   color: inherit;
+}
+
+/* V1/V2: match General access row — avatar + regular title + chevron. */
+.externalLinkRowMenu {
+  border: none;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+
+  .generalAccessEntity {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  &:active {
+    background: var(--disabled-background-color, #dcdfec);
+  }
+}
+
+.externalLinkNavChevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  min-height: 32px;
+  max-height: 32px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--primary-text-color, #323338);
+  pointer-events: none;
+  margin-inline-start: auto;
+
+  svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .publicLinkText {
@@ -774,6 +1146,11 @@
 .expiryDropdownWrap {
   width: 100%;
   max-width: 240px;
+
+  &:has(.expiryMenuButton) {
+    width: auto;
+    max-width: none;
+  }
 }
 
 .expiryDropdown {

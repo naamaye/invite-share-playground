@@ -83,6 +83,8 @@ export interface Person {
   photoUrl?: string;
   role: PersonRole;
   isYou?: boolean;
+  /** Guest / outside the account — shows External label in Variants. */
+  isExternal?: boolean;
   /** Pending admin approval after “Request to invite”. */
   isRequested?: boolean;
 }
@@ -175,6 +177,17 @@ export interface InviteShareModalProps {
   screenHeight?: ScreenHeight;
   /** When false, only render the modal (playground supplies the viewport frame). */
   showEnvironment?: boolean;
+  /**
+   * How role / privacy / expiry pickers render:
+   * - dropdown: Vibe Dropdown (use-cases mode default)
+   * - menu: MenuButton + menu with chevron (V1 / V2 playground)
+   */
+  selectionControl?: "dropdown" | "menu";
+  /**
+   * Design playground version. V2 uses a list-row General access that opens
+   * a nested Share settings screen. Ignored in use-cases mode.
+   */
+  designVersion?: "v1" | "v2";
   className?: string;
 }
 

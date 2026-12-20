@@ -19,8 +19,16 @@ import { PRODUCTION_SCREENSHOTS } from "./productionAssets";
 import styles from "./playground.module.scss";
 
 type ViewMode = "live" | "compare";
+type PlaygroundMode = "use-cases" | "v1" | "v2";
+
+const DESIGN_VERSION_MODES = new Set<PlaygroundMode>(["v1", "v2"]);
+
+function isDesignVersionMode(mode: PlaygroundMode): boolean {
+  return DESIGN_VERSION_MODES.has(mode);
+}
 
 type PlaygroundState = {
+  playgroundMode: PlaygroundMode;
   useCase: ShareUseCase;
   showGeneralAccess: boolean;
   showPublicLink: boolean;
@@ -48,19 +56,46 @@ const EXTERNAL_LINK_ENTRY_VALUES = new Set(["footer-row", "copy-menu"]);
 const ATTENTION_BOX_VALUES = new Set(["off", "top", "footer"]);
 const SCREEN_VALUES = new Set([720, 800, 900, 1080]);
 const VIEW_VALUES = new Set(["live", "compare"]);
+const PLAYGROUND_MODE_VALUES = new Set(["use-cases", "v1", "v2", "variants"]);
+
+/** Shared defaults for V1 / V2 design playgrounds. */
+const DESIGN_VERSION_DEFAULTS: Omit<
+  PlaygroundState,
+  "playgroundMode" | "useCase" | "screenHeight" | "showScreenBackground" | "viewMode"
+> = {
+  showGeneralAccess: true,
+  showPublicLink: false,
+  showAddToDirectory: false,
+  showExport: false,
+  tabsMode: "no-tabs",
+  listVariant: "max-no-scroll",
+  generalAccessRoleMode: "editable",
+  assetPrivacyType: "private",
+  copyLinkPosition: "header",
+  externalLinkEntry: "footer-row",
+  attentionBoxPlacement: "off",
+};
 
 const DEFAULT_STATE: PlaygroundState = {
+  playgroundMode: "use-cases",
   useCase: "workspace",
   ...variantsForUseCase("workspace"),
   listVariant: "max-no-scroll",
   assetPrivacyType: "private",
   copyLinkPosition: "footer",
-  externalLinkEntry: "copy-menu",
+  externalLinkEntry: "footer-row",
   attentionBoxPlacement: "off",
   screenHeight: 720,
   showScreenBackground: false,
   viewMode: "live",
 };
+
+/** Map legacy `variants` URL value to V1. */
+function normalizePlaygroundMode(raw: string | null): PlaygroundMode {
+  if (raw === "variants") return "v1";
+  if (raw === "use-cases" || raw === "v1" || raw === "v2") return raw;
+  return DEFAULT_STATE.playgroundMode;
+}
 
 function parseBool(value: string | null, fallback: boolean): boolean {
   if (value === null) return fallback;
@@ -69,13 +104,19 @@ function parseBool(value: string | null, fallback: boolean): boolean {
 
 function readStateFromUrl(): PlaygroundState {
   const params = new URLSearchParams(window.location.search);
+  const playgroundMode = normalizePlaygroundMode(params.get("playgroundMode"));
+
   const useCaseRaw = params.get("useCase");
   const useCase =
-    useCaseRaw && USE_CASE_VALUES.has(useCaseRaw as ShareUseCase)
-      ? (useCaseRaw as ShareUseCase)
-      : DEFAULT_STATE.useCase;
+    isDesignVersionMode(playgroundMode)
+      ? "workspace"
+      : useCaseRaw && USE_CASE_VALUES.has(useCaseRaw as ShareUseCase)
+        ? (useCaseRaw as ShareUseCase)
+        : DEFAULT_STATE.useCase;
 
-  const defaults = variantsForUseCase(useCase);
+  const defaults = isDesignVersionMode(playgroundMode)
+    ? DESIGN_VERSION_DEFAULTS
+    : variantsForUseCase(useCase);
   const tabsModeRaw = params.get("tabsMode");
   const listVariantRaw = params.get("listVariant");
   const roleRaw = params.get("generalAccessRoleMode");
@@ -88,6 +129,7 @@ function readStateFromUrl(): PlaygroundState {
   const viewModeRaw = params.get("viewMode");
 
   return {
+    playgroundMode,
     useCase,
     showGeneralAccess: parseBool(params.get("showGeneralAccess"), defaults.showGeneralAccess),
     showPublicLink: parseBool(params.get("showPublicLink"), defaults.showPublicLink),
@@ -116,7 +158,9 @@ function readStateFromUrl(): PlaygroundState {
     externalLinkEntry:
       externalLinkEntryRaw && EXTERNAL_LINK_ENTRY_VALUES.has(externalLinkEntryRaw)
         ? (externalLinkEntryRaw as ExternalLinkEntry)
-        : DEFAULT_STATE.externalLinkEntry,
+        : isDesignVersionMode(playgroundMode)
+          ? DESIGN_VERSION_DEFAULTS.externalLinkEntry
+          : DEFAULT_STATE.externalLinkEntry,
     attentionBoxPlacement:
       attentionBoxRaw && ATTENTION_BOX_VALUES.has(attentionBoxRaw)
         ? (attentionBoxRaw as AttentionBoxPlacement)
@@ -128,8 +172,9 @@ function readStateFromUrl(): PlaygroundState {
       params.get("showScreenBackground"),
       DEFAULT_STATE.showScreenBackground
     ),
-    viewMode:
-      viewModeRaw && VIEW_VALUES.has(viewModeRaw)
+    viewMode: isDesignVersionMode(playgroundMode)
+      ? "live"
+      : viewModeRaw && VIEW_VALUES.has(viewModeRaw)
         ? (viewModeRaw as ViewMode)
         : DEFAULT_STATE.viewMode,
   };
@@ -137,6 +182,7 @@ function readStateFromUrl(): PlaygroundState {
 
 function stateToSearchParams(state: PlaygroundState): URLSearchParams {
   const params = new URLSearchParams();
+  params.set("playgroundMode", state.playgroundMode);
   params.set("useCase", state.useCase);
   params.set("showGeneralAccess", String(state.showGeneralAccess));
   params.set("showPublicLink", String(state.showPublicLink));
@@ -248,6 +294,24 @@ const VIEW_OPTIONS = [
   },
 ];
 
+const PLAYGROUND_MODE_OPTIONS = [
+  {
+    value: "use-cases",
+    text: "Use cases",
+    tooltipContent: "Pick a share surface and its default variants",
+  },
+  {
+    value: "v1",
+    text: "V1",
+    tooltipContent: "Design playground V1 — menu controls, no use-case rail",
+  },
+  {
+    value: "v2",
+    text: "V2",
+    tooltipContent: "Design playground V2 — identical to V1 for now",
+  },
+];
+
 const AccessToggle = ({
   label,
   checked,
@@ -282,6 +346,8 @@ export default function App() {
     window.history.replaceState(null, "", next);
   }, [state]);
 
+  const isDesignVersion = isDesignVersionMode(state.playgroundMode);
+
   const applyUseCaseDefaults = (nextUseCase: ShareUseCase) => {
     patch({
       useCase: nextUseCase,
@@ -290,13 +356,53 @@ export default function App() {
   };
 
   const resetVariants = () => {
+    if (isDesignVersion) {
+      patch({ ...DESIGN_VERSION_DEFAULTS });
+      return;
+    }
     patch(variantsForUseCase(state.useCase));
+  };
+
+  const setPlaygroundMode = (mode: PlaygroundMode) => {
+    if (isDesignVersionMode(mode)) {
+      patch({
+        playgroundMode: mode,
+        useCase: "workspace",
+        viewMode: "live",
+        ...DESIGN_VERSION_DEFAULTS,
+      });
+      return;
+    }
+    patch({
+      playgroundMode: "use-cases",
+      useCase: "workspace",
+      ...variantsForUseCase("workspace"),
+    });
   };
 
   return (
     <div className={styles.page}>
       <div className={styles.controls}>
         <div className={styles.controlsRow}>
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>Mode</span>
+            <ButtonGroup
+              value={state.playgroundMode}
+              options={PLAYGROUND_MODE_OPTIONS}
+              onSelect={value => setPlaygroundMode(value as PlaygroundMode)}
+              groupAriaLabel="Playground mode"
+              size="xs"
+              kind="secondary"
+            />
+          </div>
+          {isDesignVersion ? (
+            <div className={styles.control}>
+              <span className={styles.controlLabel}>Sandbox</span>
+              <Button kind="tertiary" size="small" onClick={resetVariants}>
+                Reset
+              </Button>
+            </div>
+          ) : null}
           <div className={styles.control}>
             <span className={styles.controlLabel}>Access</span>
             <div className={styles.accessToggles}>
@@ -308,7 +414,12 @@ export default function App() {
               <AccessToggle
                 label="External link"
                 checked={state.showPublicLink}
-                onChange={value => patch({ showPublicLink: value })}
+                onChange={value =>
+                  patch({
+                    showPublicLink: value,
+                    ...(value ? { externalLinkEntry: "footer-row" as const } : {}),
+                  })
+                }
               />
               <AccessToggle
                 label="Directory"
@@ -409,22 +520,26 @@ export default function App() {
               kind="secondary"
             />
           </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>View</span>
-            <ButtonGroup
-              value={state.viewMode}
-              options={VIEW_OPTIONS}
-              onSelect={value => patch({ viewMode: value as ViewMode })}
-              groupAriaLabel="Playground view mode"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
+          {!isDesignVersion ? (
+            <div className={styles.control}>
+              <span className={styles.controlLabel}>View</span>
+              <ButtonGroup
+                value={state.viewMode}
+                options={VIEW_OPTIONS}
+                onSelect={value => patch({ viewMode: value as ViewMode })}
+                groupAriaLabel="Playground view mode"
+                size="xs"
+                kind="secondary"
+              />
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <div className={styles.workspace}>
-        {state.viewMode === "compare" ? (
+      <div
+        className={`${styles.workspace} ${isDesignVersion ? styles.workspaceVariants : ""}`}
+      >
+        {state.viewMode === "compare" && !isDesignVersion ? (
           <div className={styles.compareStage}>
             <div className={styles.compareColumn}>
               <div className={styles.compareHeader}>
@@ -476,6 +591,7 @@ export default function App() {
                   attentionBoxPlacement={state.attentionBoxPlacement}
                   screenHeight={state.screenHeight}
                   showEnvironment={state.showScreenBackground}
+                  selectionControl="dropdown"
                 />
               </div>
             </div>
@@ -497,49 +613,75 @@ export default function App() {
               attentionBoxPlacement={state.attentionBoxPlacement}
               screenHeight={state.screenHeight}
               showEnvironment={state.showScreenBackground}
+              selectionControl={isDesignVersion ? "menu" : "dropdown"}
+              designVersion={
+                state.playgroundMode === "v1" || state.playgroundMode === "v2"
+                  ? state.playgroundMode
+                  : undefined
+              }
             />
           </div>
         )}
 
-        <aside
-          className={styles.useCaseRail}
-          aria-label="Share use case"
-          style={state.showScreenBackground ? { height: state.screenHeight } : undefined}
-        >
-          <div className={styles.useCaseRailHeader}>
-            <span className={styles.controlLabel}>Use case</span>
-            <Button
-              kind="tertiary"
-              size="small"
-              className={styles.resetButton}
-              onClick={resetVariants}
-            >
-              Reset variants
-            </Button>
+        {!isDesignVersion ? (
+          <aside
+            className={styles.useCaseRail}
+            aria-label="Share use case"
+            style={state.showScreenBackground ? { height: state.screenHeight } : undefined}
+          >
+            <div className={styles.useCaseRailHeader}>
+              <span className={styles.controlLabel}>Use case</span>
+              <Button
+                kind="tertiary"
+                size="small"
+                className={styles.resetButton}
+                onClick={resetVariants}
+              >
+                Reset variants
+              </Button>
+              <AccessToggle
+                label="Screen background"
+                checked={state.showScreenBackground}
+                onChange={value => patch({ showScreenBackground: value })}
+              />
+            </div>
+            <div className={styles.useCaseList} role="listbox" aria-label="Share use case">
+              {USE_CASE_OPTIONS.map(option => {
+                const selected = option.value === state.useCase;
+                return (
+                  <Button
+                    key={option.value}
+                    kind={selected ? "secondary" : "tertiary"}
+                    size="small"
+                    className={styles.useCaseOption}
+                    aria-pressed={selected}
+                    onClick={() => applyUseCaseDefaults(option.value as ShareUseCase)}
+                  >
+                    {option.text}
+                  </Button>
+                );
+              })}
+            </div>
+          </aside>
+        ) : (
+          <aside
+            className={styles.variantsHint}
+            aria-label={`${state.playgroundMode.toUpperCase()} playground`}
+          >
+            <p className={styles.variantsHintTitle}>
+              {state.playgroundMode.toUpperCase()} playground
+            </p>
+            <p className={styles.variantsHintBody}>
+              Flip the controls above to explore layouts. Use cases are hidden here.
+              {state.playgroundMode === "v2" ? " Same starting point as V1." : ""}
+            </p>
             <AccessToggle
               label="Screen background"
               checked={state.showScreenBackground}
               onChange={value => patch({ showScreenBackground: value })}
             />
-          </div>
-          <div className={styles.useCaseList} role="listbox" aria-label="Share use case">
-            {USE_CASE_OPTIONS.map(option => {
-              const selected = option.value === state.useCase;
-              return (
-                <Button
-                  key={option.value}
-                  kind={selected ? "secondary" : "tertiary"}
-                  size="small"
-                  className={styles.useCaseOption}
-                  aria-pressed={selected}
-                  onClick={() => applyUseCaseDefaults(option.value as ShareUseCase)}
-                >
-                  {option.text}
-                </Button>
-              );
-            })}
-          </div>
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );
