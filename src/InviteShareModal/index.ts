@@ -26,3 +26,13 @@ export {
   shareAreaLabel,
   variantsForUseCase,
 } from "./types";
+export {
+  DEFAULT_SHARE_COPY,
+  SHARE_COPY_FIELDS,
+  decodeShareParam,
+  diffShareCopy,
+  encodeShareParam,
+  mergeShareCopy,
+  type ShareCopy,
+  type ShareCopyOverrides,
+} from "./shareCopy";

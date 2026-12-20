@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Button, ButtonGroup, Dropdown, IconButton, Toggle } from "@vibe/core";
 import { Menu, NavigationChevronLeft } from "@vibe/icons";
 import InviteShareModal from "./InviteShareModal";
+import CommentLayer from "./CommentLayer";
+import type { CommentPin } from "./commentPins";
 import {
   AttentionBoxPlacement,
   AssetPrivacyType,
@@ -16,6 +18,7 @@ import {
   TabsMode,
   variantsForUseCase,
 } from "./InviteShareModal/types";
+import { decodeShareParam, encodeShareParam } from "./InviteShareModal/shareCopy";
 import { PRODUCTION_SCREENSHOTS } from "./productionAssets";
 import styles from "./playground.module.scss";
 
@@ -45,6 +48,8 @@ type PlaygroundState = {
   screenHeight: ScreenHeight;
   showScreenBackground: boolean;
   viewMode: ViewMode;
+  /** Figma-style comment pins on the modal (V1 / V2). */
+  commentPins: CommentPin[];
 };
 
 const USE_CASE_VALUES = new Set(SHARE_USE_CASE_OPTIONS.map(o => o.value));
@@ -62,7 +67,12 @@ const PLAYGROUND_MODE_VALUES = new Set(["use-cases", "v1", "v2", "variants"]);
 /** Shared defaults for V1 / V2 design playgrounds. */
 const DESIGN_VERSION_DEFAULTS: Omit<
   PlaygroundState,
-  "playgroundMode" | "useCase" | "screenHeight" | "showScreenBackground" | "viewMode"
+  | "playgroundMode"
+  | "useCase"
+  | "screenHeight"
+  | "showScreenBackground"
+  | "viewMode"
+  | "commentPins"
 > = {
   showGeneralAccess: true,
   showPublicLink: false,
@@ -89,6 +99,7 @@ const DEFAULT_STATE: PlaygroundState = {
   screenHeight: 720,
   showScreenBackground: false,
   viewMode: "live",
+  commentPins: [],
 };
 
 /** Map legacy `variants` URL value to V1. */
@@ -178,6 +189,7 @@ function readStateFromUrl(): PlaygroundState {
       : viewModeRaw && VIEW_VALUES.has(viewModeRaw)
         ? (viewModeRaw as ViewMode)
         : DEFAULT_STATE.viewMode,
+    commentPins: normalizeCommentPins(decodeShareParam<CommentPin[]>(params.get("pins"))),
   };
 }
 
@@ -199,7 +211,24 @@ function stateToSearchParams(state: PlaygroundState): URLSearchParams {
   params.set("screenHeight", String(state.screenHeight));
   params.set("showScreenBackground", String(state.showScreenBackground));
   params.set("viewMode", state.viewMode);
+  if (state.commentPins.length > 0) {
+    const pinsEncoded = encodeShareParam(state.commentPins);
+    if (pinsEncoded) params.set("pins", pinsEncoded);
+  }
   return params;
+}
+
+function normalizeCommentPins(raw: CommentPin[] | null): CommentPin[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    pin =>
+      pin &&
+      typeof pin.id === "string" &&
+      typeof pin.x === "number" &&
+      typeof pin.y === "number" &&
+      typeof pin.label === "string" &&
+      typeof pin.text === "string"
+  );
 }
 
 
@@ -336,6 +365,8 @@ const AccessToggle = ({
 export default function App() {
   const [state, setState] = useState<PlaygroundState>(() => readStateFromUrl());
   const [controlsCollapsed, setControlsCollapsed] = useState(false);
+  const [commentMode, setCommentMode] = useState(false);
+  const [activePinId, setActivePinId] = useState<string | null>(null);
 
   const patch = useCallback((partial: Partial<PlaygroundState>) => {
     setState(current => ({ ...current, ...partial }));
@@ -605,6 +636,72 @@ export default function App() {
           onChange={value => patch({ showScreenBackground: value })}
         />
       </div>
+
+      {isDesignVersion ? (
+        <>
+          <div className={styles.control}>
+            <span className={styles.controlLabel}>Comments</span>
+            <p className={styles.writerHint}>
+              Turn on comment mode, then click anything on the modal to drop a
+              pin — like Figma. Pins travel with the share link.
+            </p>
+            <AccessToggle
+              label="Comment mode"
+              checked={commentMode}
+              onChange={setCommentMode}
+            />
+            {state.commentPins.length > 0 ? (
+              <div className={styles.commentThreadList}>
+                {state.commentPins.map((pin, index) => (
+                  <button
+                    key={pin.id}
+                    type="button"
+                    className={`${styles.commentThread} ${
+                      activePinId === pin.id ? styles.commentThreadActive : ""
+                    } ${pin.resolved ? styles.commentThreadResolved : ""}`}
+                    onClick={() => {
+                      setActivePinId(pin.id);
+                      setCommentMode(false);
+                    }}
+                  >
+                    <span className={styles.commentThreadNumber}>{index + 1}</span>
+                    <span className={styles.commentThreadBody}>
+                      <span className={styles.commentThreadLabel}>{pin.label}</span>
+                      <span className={styles.commentThreadText}>
+                        {pin.text.trim() || "Empty comment"}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.writerHint}>No comments yet.</p>
+            )}
+            <div className={styles.writerActions}>
+              <Button
+                kind="tertiary"
+                size="small"
+                disabled={state.commentPins.length === 0}
+                onClick={() => {
+                  patch({ commentPins: [] });
+                  setActivePinId(null);
+                }}
+              >
+                Clear pins
+              </Button>
+              <Button
+                kind="secondary"
+                size="small"
+                onClick={() => {
+                  void navigator.clipboard.writeText(window.location.href);
+                }}
+              >
+                Copy share link
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </aside>
   );
 
@@ -670,7 +767,11 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div className={styles.stage}>
+          <div
+            className={`${styles.stage} ${
+              isDesignVersion ? styles.commentStage : ""
+            }`}
+          >
             <InviteShareModal
               useCase={state.useCase}
               showGeneralAccess={state.showGeneralAccess}
@@ -693,6 +794,15 @@ export default function App() {
                   : undefined
               }
             />
+            {isDesignVersion ? (
+              <CommentLayer
+                pins={state.commentPins}
+                commentMode={commentMode}
+                activePinId={activePinId}
+                onPinsChange={pins => patch({ commentPins: pins })}
+                onActivePinChange={setActivePinId}
+              />
+            ) : null}
           </div>
         )}
       </div>

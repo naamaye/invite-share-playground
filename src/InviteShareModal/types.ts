@@ -1,3 +1,5 @@
+import type { ShareCopy } from "./shareCopy";
+
 export type PersonRole =
   | "default-editor"
   | "owner"
@@ -188,6 +190,8 @@ export interface InviteShareModalProps {
    * a nested Share settings screen. Ignored in use-cases mode.
    */
   designVersion?: "v1" | "v2";
+  /** Partial copy overrides for UX writing review (V1 / V2 playground). */
+  copy?: Partial<ShareCopy>;
   className?: string;
 }
 

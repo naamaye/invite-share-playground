@@ -1,4 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ShareCopyContext, useShareCopy } from "./ShareCopyContext";
+import {
+  fillTemplate,
+  mergeShareCopy,
+  shareTitle,
+  type ShareCopy,
+} from "./shareCopy";
 import {
   AttentionBox,
   Avatar,
@@ -92,62 +99,58 @@ type PrivacyMenuOption = {
   Icon: AccessIcon | typeof Locked | typeof Globe;
 };
 
-const PRIVACY_MENU_OPTIONS: PrivacyMenuOption[] = [
-  {
-    value: "private",
-    label: "Specific people",
-    description: "Only people with access can find and view",
-    Icon: Locked,
-  },
-  {
-    value: "main",
-    label: "Anyone in the account",
-    description: "Anyone in the account with the link can view",
-    Icon: AccountsIcon,
-  },
-  {
-    value: "shareable",
-    label: "Anyone with the link",
-    description: "Anyone on the internet with the link can view",
-    Icon: Globe,
-  },
-];
-
-function privacyOptionFor(type: AssetPrivacyType): PrivacyMenuOption {
-  return (
-    PRIVACY_MENU_OPTIONS.find(option => option.value === type) ?? PRIVACY_MENU_OPTIONS[0]
-  );
+function privacyMenuOptions(copy: ShareCopy): PrivacyMenuOption[] {
+  return [
+    {
+      value: "private",
+      label: copy.privacySpecificPeople,
+      description: copy.privacySpecificPeopleDesc,
+      Icon: Locked,
+    },
+    {
+      value: "main",
+      label: copy.privacyAnyoneInAccount,
+      description: copy.privacyAnyoneInAccountDesc,
+      Icon: AccountsIcon,
+    },
+    {
+      value: "shareable",
+      label: copy.privacyAnyoneWithLink,
+      description: copy.privacyAnyoneWithLinkDesc,
+      Icon: Globe,
+    },
+  ];
 }
 
-const ACCOUNT_ACCESS_LABEL = "monday.com Ltd.";
+function privacyOptionFor(type: AssetPrivacyType, copy: ShareCopy): PrivacyMenuOption {
+  const options = privacyMenuOptions(copy);
+  return options.find(option => option.value === type) ?? options[0];
+}
 
 function generalAccessEntityDescription(
   privacy: AssetPrivacyType,
-  role: GeneralAccessRole
+  role: GeneralAccessRole,
+  copy: ShareCopy
 ): string {
   if (privacy === "main") {
-    if (role === "viewer") return "Anyone in this group with the link can view";
+    if (role === "viewer") return copy.gaGroupCanView;
     if (role === "contributor" || role === "assigned-contributor") {
-      return "Anyone in this group with the link can contribute";
+      return copy.gaGroupCanContribute;
     }
-    return "Anyone in this group with the link can edit";
+    return copy.gaGroupCanEdit;
   }
-  return privacyOptionFor(privacy).description;
+  return privacyOptionFor(privacy, copy).description;
 }
 
-function privacyTriggerLabel(privacy: AssetPrivacyType): string {
-  if (privacy === "main") return ACCOUNT_ACCESS_LABEL;
-  return privacyOptionFor(privacy).label;
+function privacyTriggerLabel(privacy: AssetPrivacyType, copy: ShareCopy): string {
+  if (privacy === "main") return copy.accountAccessLabel;
+  return privacyOptionFor(privacy, copy).label;
 }
 
-function v2GeneralAccessHint(privacy: AssetPrivacyType): string {
-  if (privacy === "main") {
-    return "Org members can access this file via search, the file browser, or a link.";
-  }
-  if (privacy === "shareable") {
-    return "Anyone on the internet with the link can open this file.";
-  }
-  return "Only people with access can find and view.";
+function v2GeneralAccessHint(privacy: AssetPrivacyType, copy: ShareCopy): string {
+  if (privacy === "main") return copy.v2HintAccount;
+  if (privacy === "shareable") return copy.v2HintShareable;
+  return copy.v2HintPrivate;
 }
 
 function v2AccessLevelFromRole(role: GeneralAccessRole): "view" | "edit" {
@@ -160,20 +163,40 @@ function v2RoleFromAccessLevel(level: "view" | "edit"): GeneralAccessRole {
 
 type AccessLevelOption = { value: "view" | "edit"; label: string };
 
-const V2_ACCESS_LEVEL_OPTIONS: AccessLevelOption[] = [
-  { value: "view", label: "Viewer" },
-  { value: "edit", label: "Editor" },
-];
+function v2AccessLevelOptions(copy: ShareCopy): AccessLevelOption[] {
+  return [
+    { value: "view", label: copy.roleViewer },
+    { value: "edit", label: copy.roleEditor },
+  ];
+}
 
-function accessLevelOptionFor(level: "view" | "edit"): AccessLevelOption {
-  return (
-    V2_ACCESS_LEVEL_OPTIONS.find(option => option.value === level) ?? V2_ACCESS_LEVEL_OPTIONS[1]
-  );
+function accessLevelOptionFor(level: "view" | "edit", copy: ShareCopy): AccessLevelOption {
+  const options = v2AccessLevelOptions(copy);
+  return options.find(option => option.value === level) ?? options[1];
+}
+
+function personRoleLabel(copy: ShareCopy, role: string): string {
+  switch (role) {
+    case "owner":
+      return copy.roleOwner;
+    case "editor":
+    case "default-editor":
+      return copy.roleEditor;
+    case "contributor":
+      return copy.roleContributor;
+    case "assigned-contributor":
+      return copy.roleAssignedContributor;
+    case "viewer":
+      return copy.roleViewer;
+    default:
+      return role;
+  }
 }
 
 /** Figma Invite/share mapping — medium square icon avatar per privacy option. */
 function PrivacyAccessAvatar({ privacy }: { privacy: AssetPrivacyType }) {
-  const { Icon, label } = privacyOptionFor(privacy);
+  const copy = useShareCopy();
+  const { Icon, label } = privacyOptionFor(privacy, copy);
   return (
     <div className={styles.privacyAccessAvatar} aria-hidden title={label}>
       <Icon className={styles.privacyAccessAvatarIcon} />
@@ -190,6 +213,7 @@ function GeneralAccessPrivacyMenu({
   onChange: (value: AssetPrivacyType) => void;
   trigger: React.ComponentProps<typeof MenuButton>["triggerElement"];
 }) {
+  const shareCopy = useShareCopy();
   return (
     <MenuButton
       className={styles.privacyMenuButton}
@@ -197,11 +221,11 @@ function GeneralAccessPrivacyMenu({
       dialogClassName="invite-share-role-menu"
       dialogPosition="bottom-start"
       zIndex={1000}
-      aria-label="General access"
+      aria-label={shareCopy.generalAccess}
       triggerElement={trigger}
     >
       <Menu id="general-access-privacy-menu" size="medium">
-        {PRIVACY_MENU_OPTIONS.map(option => (
+        {privacyMenuOptions(shareCopy).map(option => (
           <MenuItem
             key={option.value}
             title={option.label}
@@ -623,8 +647,16 @@ function RoleDropdown({
   selectionControl?: "dropdown" | "menu";
   readOnly?: boolean;
 }) {
-  const current = roleOptionFor(role, workspaceRolesOnly, selectionControl);
-  const options = personRoleMenuOptions(workspaceRolesOnly, selectionControl);
+  const shareCopy = useShareCopy();
+  const currentBase = roleOptionFor(role, workspaceRolesOnly, selectionControl);
+  const current = {
+    ...currentBase,
+    label: personRoleLabel(shareCopy, String(currentBase.value)),
+  };
+  const options = personRoleMenuOptions(workspaceRolesOnly, selectionControl).map(option => ({
+    ...option,
+    label: personRoleLabel(shareCopy, String(option.value)),
+  }));
 
   if (selectionControl === "menu") {
     if (readOnly) {
@@ -660,7 +692,7 @@ function RoleDropdown({
             ))}
             <MenuDivider />
             <MenuItem
-              title={EDIT_PERMISSIONS_OPTION.label}
+              title={shareCopy.editPermissions}
               icon={Edit}
               onClick={onEditPermissions}
             />
@@ -710,7 +742,12 @@ function GeneralAccessRoleDropdown({
   readOnly?: boolean;
   selectionControl?: "dropdown" | "menu";
 }) {
-  const current = generalAccessOptionFor(role);
+  const shareCopy = useShareCopy();
+  const currentBase = generalAccessOptionFor(role);
+  const current = {
+    ...currentBase,
+    label: personRoleLabel(shareCopy, String(currentBase.value)),
+  };
 
   if (selectionControl === "menu") {
     if (readOnly) {
@@ -739,14 +776,14 @@ function GeneralAccessRoleDropdown({
             {GENERAL_ACCESS_MENU_OPTIONS.map(option => (
               <MenuItem
                 key={option.value}
-                title={option.label}
+                title={personRoleLabel(shareCopy, String(option.value))}
                 selected={option.value === current.value}
                 onClick={() => onChange(option.value as GeneralAccessRole)}
               />
             ))}
             <MenuDivider />
             <MenuItem
-              title={EDIT_PERMISSIONS_OPTION.label}
+              title={shareCopy.editPermissions}
               icon={Edit}
               onClick={onEditPermissions}
             />
@@ -818,13 +855,14 @@ function GeneralAccessPrivacyDropdown({
   readOnly?: boolean;
   selectionControl?: "dropdown" | "menu";
 }) {
-  const current = privacyOptionFor(value);
+  const shareCopy = useShareCopy();
+  const current = privacyOptionFor(value, shareCopy);
 
   if (selectionControl === "menu") {
     if (readOnly) {
       return (
         <div className={styles.privacyDropdownWrap}>
-          <div className={styles.privacyMenuReadonly} aria-label="General access">
+          <div className={styles.privacyMenuReadonly} aria-label={shareCopy.generalAccess}>
             <PrivacyValueContent option={current} />
           </div>
         </div>
@@ -853,7 +891,7 @@ function GeneralAccessPrivacyDropdown({
         size="medium"
         clearable={false}
         readOnly={readOnly}
-        options={PRIVACY_MENU_OPTIONS}
+        options={privacyMenuOptions(shareCopy)}
         maxMenuHeight={280}
         menuWrapperClassName={cx(styles.privacyMenu, "invite-share-role-menu")}
         optionRenderer={(option: PrivacyMenuOption) => <PrivacyOptionContent option={option} />}
@@ -863,21 +901,22 @@ function GeneralAccessPrivacyDropdown({
           if (!option?.value) return;
           onChange(option.value);
         }}
-        aria-label="General access"
+        aria-label={shareCopy.generalAccess}
       />
     </div>
   );
 }
 
 function ParticipantsAttentionBanner({ onShare }: { onShare: () => void }) {
+  const shareCopy = useShareCopy();
   return (
     <AttentionBox
       className={styles.attentionBanner}
       compact
       icon={false}
-      text="3 participants don't have access yet"
+      text={shareCopy.attentionText}
       link={{
-        text: "Share with participants",
+        text: shareCopy.attentionLink,
         href: "#",
         disableNavigation: true,
         onClick: onShare,
@@ -947,8 +986,10 @@ export default function InviteShareModal({
   showEnvironment = true,
   selectionControl = "dropdown",
   designVersion,
+  copy: copyOverrides,
   className,
 }: InviteShareModalProps) {
+  const shareCopy = useMemo(() => mergeShareCopy(copyOverrides), [copyOverrides]);
   const isV2 = designVersion === "v2";
   const access = resolveAccessToggles({
     accessFooter,
@@ -1022,9 +1063,9 @@ export default function InviteShareModal({
   const privacyReadOnly = generalAccessRoleMode === "readonly";
   const listSectionTitle = showingAgentsTab
     ? isEmptyState
-      ? "Suggested agents for you"
-      : "Agents with access"
-    : "People with access";
+      ? shareCopy.suggestedAgents
+      : shareCopy.agentsWithAccess
+    : shareCopy.peopleWithAccess;
 
   useEffect(() => {
     setPeople(
@@ -1296,7 +1337,7 @@ export default function InviteShareModal({
   const copyLinkMenu = (
     <SplitButtonMenu id="copy-link-menu" className="invite-share-copy-menu">
       <MenuItem
-        title="Create external link"
+        title={shareCopy.createExternalLink}
         icon={Globe}
         onClick={openExternalLinkScreen}
       />
@@ -1313,9 +1354,9 @@ export default function InviteShareModal({
       secondaryDialogContent={copyLinkMenu}
       secondaryDialogClassName="invite-share-copy-menu"
       shouldCloseOnClickInsideDialog
-      aria-label="Copy link"
+      aria-label={shareCopy.copyLink}
     >
-      Copy link
+      {shareCopy.copyLink}
     </SplitButton>
   ) : (
     <Button
@@ -1325,7 +1366,7 @@ export default function InviteShareModal({
       onClick={() => showToast("Link copied")}
       className={styles.copyLinkButton}
     >
-      Copy link
+      {shareCopy.copyLink}
     </Button>
   );
 
@@ -1337,9 +1378,9 @@ export default function InviteShareModal({
       secondaryDialogContent={copyLinkMenu}
       secondaryDialogClassName="invite-share-copy-menu"
       shouldCloseOnClickInsideDialog
-      aria-label="Copy link"
+      aria-label={shareCopy.copyLink}
     >
-      Copy link
+      {shareCopy.copyLink}
     </SplitButton>
   ) : (
     <Button
@@ -1347,7 +1388,7 @@ export default function InviteShareModal({
       size={selectionControl === "menu" ? "small" : "medium"}
       onClick={() => showToast("Link copied")}
     >
-      Copy link
+      {shareCopy.copyLink}
     </Button>
   );
 
@@ -1373,7 +1414,7 @@ export default function InviteShareModal({
       ref={modalRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Share this ${areaLabel}`}
+      aria-label={shareTitle(shareCopy, areaLabel)}
       style={{ height: modalHeight }}
     >
       {isGeneralAccessSettingsScreen ? (
@@ -1391,7 +1432,7 @@ export default function InviteShareModal({
                 aria-label="Back"
                 onClick={() => setModalScreen("main")}
               />
-              <h2 className={styles.title}>Share settings</h2>
+              <h2 className={styles.title}>{shareCopy.shareSettingsTitle}</h2>
             </div>
             <div className={styles.headerActions}>
               <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
@@ -1401,12 +1442,12 @@ export default function InviteShareModal({
           <div className={styles.body}>
             <div className={styles.shareSettingsScreen}>
               <div className={styles.shareSettingsSection}>
-                <p className={styles.shareSettingsTitle}>Who can access</p>
+                <p className={styles.shareSettingsTitle}>{shareCopy.whoCanAccess}</p>
                 <Dropdown
                   className={styles.shareSettingsDropdown}
                   size="medium"
                   clearable={false}
-                  options={PRIVACY_MENU_OPTIONS}
+                  options={privacyMenuOptions(shareCopy)}
                   maxMenuHeight={280}
                   menuWrapperClassName={cx(styles.privacyMenu, "invite-share-role-menu")}
                   optionRenderer={(option: PrivacyMenuOption) => (
@@ -1415,37 +1456,39 @@ export default function InviteShareModal({
                   valueRenderer={(option: PrivacyMenuOption) => (
                     <PrivacyValueContent option={option} />
                   )}
-                  value={privacyOptionFor(draftPrivacyType)}
+                  value={privacyOptionFor(draftPrivacyType, shareCopy)}
                   onChange={(option: PrivacyMenuOption) => {
                     if (!option?.value) return;
                     setDraftPrivacyType(option.value);
                   }}
-                  aria-label="Who can access"
+                  aria-label={shareCopy.whoCanAccess}
                 />
-                <p className={styles.shareSettingsHint}>{v2GeneralAccessHint(draftPrivacyType)}</p>
+                <p className={styles.shareSettingsHint}>
+                  {v2GeneralAccessHint(draftPrivacyType, shareCopy)}
+                </p>
               </div>
 
               <div className={styles.shareSettingsSection}>
-                <p className={styles.shareSettingsSubtitle}>What can they do</p>
+                <p className={styles.shareSettingsSubtitle}>{shareCopy.whatCanTheyDo}</p>
                 <Dropdown
                   className={styles.shareSettingsDropdown}
                   size="medium"
                   clearable={false}
-                  options={V2_ACCESS_LEVEL_OPTIONS}
+                  options={v2AccessLevelOptions(shareCopy)}
                   maxMenuHeight={220}
                   menuWrapperClassName={cx(styles.roleMenu, "invite-share-role-menu")}
                   valueRenderer={(option: AccessLevelOption) => option.label}
-                  value={accessLevelOptionFor(draftAccessLevel)}
+                  value={accessLevelOptionFor(draftAccessLevel, shareCopy)}
                   onChange={(option: AccessLevelOption) => {
                     if (!option?.value) return;
                     setDraftAccessLevel(option.value);
                   }}
-                  aria-label="What can they do"
+                  aria-label={shareCopy.whatCanTheyDo}
                 />
                 <p className={styles.shareSettingsHint}>
                   {draftAccessLevel === "view"
-                    ? "Can view and comment on this file."
-                    : "Can edit everything on this file."}
+                    ? shareCopy.accessLevelViewHint
+                    : shareCopy.accessLevelEditHint}
                 </p>
               </div>
 
@@ -1455,14 +1498,14 @@ export default function InviteShareModal({
                 <p className={styles.shareSettingsTitle}>Advanced</p>
                 <Checkbox
                   className={styles.shareSettingsCheckbox}
-                  label="Discoverable via search"
+                  label={shareCopy.discoverableViaSearch}
                   checked
                   disabled
                 />
                 <div className={styles.shareSettingsCheckboxBlock}>
                   <Checkbox
                     className={styles.shareSettingsCheckbox}
-                    label="Viewers can copy, save, and export from this file"
+                    label={shareCopy.viewersCanExport}
                     checked={viewersCanExport}
                     onChange={event => setViewersCanExport(event.target.checked)}
                   />
@@ -1477,10 +1520,10 @@ export default function InviteShareModal({
           <div className={styles.footer}>
             <div className={styles.shareSettingsFooter}>
               <Button kind="secondary" size="medium" onClick={() => setModalScreen("main")}>
-                Cancel
+                {shareCopy.cancel}
               </Button>
               <Button kind="primary" size="medium" onClick={saveGeneralAccessSettings}>
-                Save
+                {shareCopy.save}
               </Button>
             </div>
           </div>
@@ -1496,7 +1539,7 @@ export default function InviteShareModal({
                 aria-label="Back"
                 onClick={() => setModalScreen("main")}
               />
-              <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
+              <h2 className={styles.title}>{shareTitle(shareCopy, areaLabel)}</h2>
             </div>
             <div className={styles.headerActions}>
               <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
@@ -1506,10 +1549,10 @@ export default function InviteShareModal({
           <div className={styles.body}>
             <div className={styles.externalLinkScreen} ref={externalLinkBodyRef}>
               <div className={styles.externalLinkIntro}>
-                <p className={styles.sectionTitle}>Create external link</p>
+                <p className={styles.sectionTitle}>{shareCopy.createExternalLink}</p>
                 <div className={styles.externalLinkAccessRow}>
                   <p className={styles.externalLinkHint}>
-                    Anyone with the link can view this {areaLabel}.
+                    {fillTemplate(shareCopy.externalLinkHint, { area: areaLabel })}
                   </p>
                   <GeneralAccessRoleDropdown
                     role="viewer"
@@ -1522,7 +1565,7 @@ export default function InviteShareModal({
               </div>
 
               <div className={styles.externalLinkSection}>
-                <p className={styles.externalLinkSectionTitle}>What’s shared</p>
+                <p className={styles.externalLinkSectionTitle}>{shareCopy.whatsShared}</p>
                 <div className={styles.externalLinkCheckboxList}>
                   {SHARE_CONTENT_OPTIONS.map(option => (
                     <Checkbox
@@ -1542,7 +1585,7 @@ export default function InviteShareModal({
               </div>
 
               <div className={styles.externalLinkSection}>
-                <p className={styles.externalLinkSectionTitle}>Expiration</p>
+                <p className={styles.externalLinkSectionTitle}>{shareCopy.expiration}</p>
                 <div className={styles.expiryDropdownWrap}>
                   {selectionControl === "menu" ? (
                     <MenuButton
@@ -1624,7 +1667,7 @@ export default function InviteShareModal({
                   <TextField
                     className={styles.externalLinkField}
                     title="Password"
-                    placeholder="Enter a password"
+                    placeholder={shareCopy.passwordPlaceholder}
                     type="password"
                     value={password}
                     onChange={setPassword}
@@ -1685,7 +1728,7 @@ export default function InviteShareModal({
                 size="medium"
                 onClick={() => setModalScreen("main")}
               >
-                Cancel
+                {shareCopy.cancel}
               </Button>
               <Button
                 kind="primary"
@@ -1693,7 +1736,7 @@ export default function InviteShareModal({
                 disabled={!canCreateExternalLink}
                 onClick={createExternalLink}
               >
-                Create link
+                {shareCopy.createLink}
               </Button>
             </div>
           </div>
@@ -1706,7 +1749,7 @@ export default function InviteShareModal({
               [styles.headerMenuWithTabs]: selectionControl === "menu" && showTabs,
             })}
           >
-            <h2 className={styles.title}>{`Share this ${areaLabel}`}</h2>
+            <h2 className={styles.title}>{shareTitle(shareCopy, areaLabel)}</h2>
             <div className={styles.headerActions}>
               {copyLinkInHeader ? copyLinkButton : null}
               <IconButton icon={CloseSmall} size="small" kind="tertiary" aria-label="Close" />
@@ -1719,8 +1762,8 @@ export default function InviteShareModal({
             {showTabs && (
               <TabsContext activeTabId={activeTab}>
                 <TabList className={styles.tabs} activeTabId={activeTab} onTabChange={setActiveTab}>
-                  <Tab>People</Tab>
-                  <Tab>Agents</Tab>
+                  <Tab>{shareCopy.tabPeople}</Tab>
+                  <Tab>{shareCopy.tabAgents}</Tab>
                 </TabList>
               </TabsContext>
             )}
@@ -1732,10 +1775,10 @@ export default function InviteShareModal({
                   value=""
                   debounceRate={0}
                   onChange={() => undefined}
-                  placeholder="Adding agents is not available"
+                  placeholder={shareCopy.agentsSearchPlaceholder}
                   size="medium"
                   disabled
-                  inputAriaLabel="Adding agents is not available"
+                  inputAriaLabel={shareCopy.agentsSearchPlaceholder}
                 />
               ) : (
                 <Search
@@ -1748,9 +1791,9 @@ export default function InviteShareModal({
                   }}
                   onFocus={() => setIsSearchFocused(true)}
                   onKeyDown={onSearchKeyDown}
-                  placeholder="Search by name, team, or email address"
+                  placeholder={shareCopy.searchPlaceholder}
                   size="medium"
-                  inputAriaLabel="Search by name, team, or email address"
+                  inputAriaLabel={shareCopy.searchPlaceholder}
                 />
               )}
 
@@ -1785,7 +1828,9 @@ export default function InviteShareModal({
                         />
                         <div className={styles.searchResultText}>
                           <span className={styles.searchResultName}>
-                            {`Request to invite ${requestInviteLabel} to the account`}
+                            {fillTemplate(shareCopy.requestToInvite, {
+                              name: requestInviteLabel,
+                            })}
                           </span>
                         </div>
                       </button>
@@ -1834,7 +1879,7 @@ export default function InviteShareModal({
                             {selectionControl === "menu" && person.isExternal ? (
                               <Label
                                 className={styles.externalLabel}
-                                text="External"
+                                text={shareCopy.externalBadge}
                                 kind="fill"
                                 color="primary"
                                 size="small"
@@ -1844,7 +1889,7 @@ export default function InviteShareModal({
                           <div className={styles.personTitle}>{person.title}</div>
                         </div>
                         {person.isRequested ? (
-                          <span className={styles.requestedTag}>Requested</span>
+                          <span className={styles.requestedTag}>{shareCopy.requested}</span>
                         ) : (
                           <RoleDropdown
                             role={person.role}
@@ -1926,7 +1971,7 @@ export default function InviteShareModal({
               <div className={styles.footerAccess}>
                 {access.showGeneralAccess && (
                   <>
-                    <p className={styles.sectionTitle}>General access</p>
+                    <p className={styles.sectionTitle}>{shareCopy.generalAccess}</p>
                     {isV2 ? (
                       <div
                         className={cx(
@@ -1946,10 +1991,14 @@ export default function InviteShareModal({
                             <PrivacyAccessAvatar privacy={privacyType} />
                             <div className={styles.generalAccessEntityText}>
                               <span className={styles.generalAccessEntityLabel}>
-                                {privacyTriggerLabel(privacyType)}
+                                {privacyTriggerLabel(privacyType, shareCopy)}
                               </span>
                               <span className={styles.generalAccessEntityDescription}>
-                                {generalAccessEntityDescription(privacyType, generalAccessRole)}
+                                {generalAccessEntityDescription(
+                                  privacyType,
+                                  generalAccessRole,
+                                  shareCopy
+                                )}
                               </span>
                             </div>
                           </div>
@@ -1962,7 +2011,10 @@ export default function InviteShareModal({
                               onClick={openGeneralAccessSettings}
                               aria-label="Open share settings"
                             >
-                              {generalAccessOptionFor(generalAccessRole).label}
+                              {personRoleLabel(
+                                shareCopy,
+                                generalAccessOptionFor(generalAccessRole).value
+                              )}
                             </SelectionMenuTriggerButton>
                           </div>
                         ) : generalAccessRoleMode === "readonly" ? (
@@ -1971,7 +2023,10 @@ export default function InviteShareModal({
                               className={styles.generalAccessNavRoleReadonly}
                               aria-label="General access role"
                             >
-                              {generalAccessOptionFor(generalAccessRole).label}
+                              {personRoleLabel(
+                                shareCopy,
+                                generalAccessOptionFor(generalAccessRole).value
+                              )}
                             </div>
                           </div>
                         ) : null}
@@ -1989,7 +2044,7 @@ export default function InviteShareModal({
                           <div className={styles.generalAccessEntityText}>
                             {privacyReadOnly ? (
                               <span className={styles.generalAccessEntityLabel}>
-                                {privacyTriggerLabel(privacyType)}
+                                {privacyTriggerLabel(privacyType, shareCopy)}
                               </span>
                             ) : (
                               <GeneralAccessPrivacyMenu
@@ -1997,13 +2052,17 @@ export default function InviteShareModal({
                                 onChange={updatePrivacyType}
                                 trigger={props => (
                                   <SelectionMenuTriggerButton {...props} size="xs">
-                                    {privacyTriggerLabel(privacyType)}
+                                    {privacyTriggerLabel(privacyType, shareCopy)}
                                   </SelectionMenuTriggerButton>
                                 )}
                               />
                             )}
                             <span className={styles.generalAccessEntityDescription}>
-                              {generalAccessEntityDescription(privacyType, generalAccessRole)}
+                              {generalAccessEntityDescription(
+                                privacyType,
+                                generalAccessRole,
+                                shareCopy
+                              )}
                             </span>
                           </div>
                         </div>
@@ -2052,7 +2111,7 @@ export default function InviteShareModal({
                         ? `${createdLinks.length} link${
                             createdLinks.length === 1 ? "" : "s"
                           } · view only`
-                        : "Create an external link for view only access";
+                        : shareCopy.externalLinkEmpty;
 
                     if (isDesignExternalLink) {
                       return (
@@ -2066,7 +2125,7 @@ export default function InviteShareModal({
                             styles.externalLinkRowMenu
                           )}
                           onClick={openExternalLinkScreen}
-                          aria-label="External link"
+                          aria-label={shareCopy.externalLink}
                         >
                           <div className={styles.generalAccessEntity}>
                             <div className={styles.privacyAccessAvatar} aria-hidden>
@@ -2074,7 +2133,7 @@ export default function InviteShareModal({
                             </div>
                             <div className={styles.generalAccessEntityText}>
                               <span className={styles.generalAccessEntityLabel}>
-                                External link
+                                {shareCopy.externalLink}
                               </span>
                               <span className={styles.generalAccessEntityDescription}>
                                 {externalLinkSummary}
@@ -2095,7 +2154,7 @@ export default function InviteShareModal({
                         onClick={openExternalLinkScreen}
                       >
                         <div className={styles.publicLinkText}>
-                          <span className={styles.publicLinkTitle}>External link</span>
+                          <span className={styles.publicLinkTitle}>{shareCopy.externalLink}</span>
                           <span className={styles.publicLinkDescription}>
                             {externalLinkSummary}
                           </span>
@@ -2121,9 +2180,9 @@ export default function InviteShareModal({
                       />
                     </div>
                     <div className={styles.directoryText}>
-                      <span className={styles.directoryTitle}>Add to agent directory</span>
+                      <span className={styles.directoryTitle}>{shareCopy.addToDirectory}</span>
                       <span className={styles.directoryDescription}>
-                        Everyone in your org will be able to find and use Ethan.
+                        {shareCopy.addToDirectoryDescription}
                       </span>
                     </div>
                     <NavChevronRight className={styles.directoryChevron} />
@@ -2136,7 +2195,7 @@ export default function InviteShareModal({
               <div className={styles.footerActions}>
                 {footerCopyLinkControl}
                 <Button kind="primary" size="medium">
-                  Done
+                  {shareCopy.done}
                 </Button>
               </div>
             ) : null}
@@ -2150,11 +2209,15 @@ export default function InviteShareModal({
     </div>
   );
 
+  const withCopy = (node: React.ReactNode) => (
+    <ShareCopyContext.Provider value={shareCopy}>{node}</ShareCopyContext.Provider>
+  );
+
   if (!showEnvironment) {
-    return <div className={cx(styles.backdropBare, className)}>{modal}</div>;
+    return withCopy(<div className={cx(styles.backdropBare, className)}>{modal}</div>);
   }
 
-  return (
+  return withCopy(
     <div
       className={cx(styles.viewport, className)}
       style={{ height: screenHeight }}

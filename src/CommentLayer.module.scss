@@ -1,0 +1,133 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.overlayCommentMode {
+  pointer-events: auto;
+  cursor: crosshair;
+  background: rgba(0, 115, 234, 0.04);
+  box-shadow: inset 0 0 0 2px rgba(0, 115, 234, 0.35);
+}
+
+.pin {
+  position: absolute;
+  z-index: 21;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0073ea;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  padding: 0;
+}
+
+.pin:hover,
+.pinActive {
+  background: #0060b9;
+  transform: scale(1.08);
+}
+
+.pinResolved {
+  background: #676879;
+}
+
+.bubble {
+  position: absolute;
+  z-index: 22;
+  width: min(260px, 70%);
+  margin-top: 18px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--ui-border-color, #c3c6d4);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.bubbleHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bubbleMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bubbleNumber {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0073ea;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bubbleLabel {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--primary-text-color, #323338);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bubbleInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border-color, #c3c6d4);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-family: inherit;
+  color: var(--primary-text-color, #323338);
+  resize: vertical;
+  min-height: 64px;
+}
+
+.bubbleInput:focus {
+  outline: 2px solid var(--primary-color, #0073ea);
+  outline-offset: 1px;
+}
+
+.bubbleActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+:global(.comment-element-highlight),
+.elementHighlight {
+  outline: 2px solid #0073ea !important;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

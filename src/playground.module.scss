@@ -18,8 +18,8 @@
 }
 
 .controlsColumn {
-  flex: 0 0 260px;
-  width: 260px;
+  flex: 0 0 280px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -111,6 +111,18 @@
   text-align: start;
 }
 
+.writerHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-text-color, #676879);
+}
+
+.writerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 .stage {
   flex: 1 1 auto;
@@ -119,6 +131,89 @@
   padding-bottom: 24px;
   display: flex;
   justify-content: center;
+}
+
+.commentStage {
+  position: relative;
+  align-self: flex-start;
+}
+
+.commentThreadList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.commentThread {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ui-border-color, #c3c6d4);
+  border-radius: 8px;
+  background: var(--primary-background-color, #fff);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.commentThread:hover,
+.commentThreadActive {
+  border-color: var(--primary-color, #0073ea);
+  background: rgba(0, 115, 234, 0.06);
+}
+
+.commentThreadResolved {
+  opacity: 0.65;
+}
+
+.commentThreadNumber {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0073ea;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.commentThreadResolved .commentThreadNumber {
+  background: #676879;
+}
+
+.commentThreadBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.commentThreadLabel {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--secondary-text-color, #676879);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commentThreadText {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--primary-text-color, #323338);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .compareStage {
