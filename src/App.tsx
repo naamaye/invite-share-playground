@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Button, ButtonGroup, Toggle } from "@vibe/core";
+import { Button, ButtonGroup, Dropdown, IconButton, Toggle } from "@vibe/core";
+import { Menu, NavigationChevronLeft } from "@vibe/icons";
 import InviteShareModal from "./InviteShareModal";
 import {
   AttentionBoxPlacement,
@@ -202,10 +203,9 @@ function stateToSearchParams(state: PlaygroundState): URLSearchParams {
 }
 
 
-const USE_CASE_OPTIONS = SHARE_USE_CASE_OPTIONS.map(option => ({
+const USE_CASE_DROPDOWN_OPTIONS = SHARE_USE_CASE_OPTIONS.map(option => ({
   value: option.value,
-  text: option.label,
-  tooltipContent: `Share this ${option.areaLabel}`,
+  label: option.label,
 }));
 
 const TABS_OPTIONS = [
@@ -335,6 +335,7 @@ const AccessToggle = ({
 
 export default function App() {
   const [state, setState] = useState<PlaygroundState>(() => readStateFromUrl());
+  const [controlsCollapsed, setControlsCollapsed] = useState(false);
 
   const patch = useCallback((partial: Partial<PlaygroundState>) => {
     setState(current => ({ ...current, ...partial }));
@@ -380,165 +381,237 @@ export default function App() {
     });
   };
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.controls}>
-        <div className={styles.controlsRow}>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Mode</span>
-            <ButtonGroup
-              value={state.playgroundMode}
-              options={PLAYGROUND_MODE_OPTIONS}
-              onSelect={value => setPlaygroundMode(value as PlaygroundMode)}
-              groupAriaLabel="Playground mode"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          {isDesignVersion ? (
-            <div className={styles.control}>
-              <span className={styles.controlLabel}>Sandbox</span>
-              <Button kind="tertiary" size="small" onClick={resetVariants}>
-                Reset
-              </Button>
-            </div>
-          ) : null}
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Access</span>
-            <div className={styles.accessToggles}>
-              <AccessToggle
-                label="General"
-                checked={state.showGeneralAccess}
-                onChange={value => patch({ showGeneralAccess: value })}
-              />
-              <AccessToggle
-                label="External link"
-                checked={state.showPublicLink}
-                onChange={value =>
-                  patch({
-                    showPublicLink: value,
-                    ...(value ? { externalLinkEntry: "footer-row" as const } : {}),
-                  })
-                }
-              />
-              <AccessToggle
-                label="Directory"
-                checked={state.showAddToDirectory}
-                onChange={value => patch({ showAddToDirectory: value })}
-              />
-            </div>
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Tabs</span>
-            <ButtonGroup
-              value={state.tabsMode}
-              options={TABS_OPTIONS}
-              onSelect={value => patch({ tabsMode: value as TabsMode })}
-              groupAriaLabel="Tabs variant"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Access role</span>
-            <ButtonGroup
-              value={state.generalAccessRoleMode}
-              options={GENERAL_ACCESS_ROLE_OPTIONS}
-              onSelect={value =>
-                patch({ generalAccessRoleMode: value as GeneralAccessRoleMode })
-              }
-              groupAriaLabel="General access role variant"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Asset type</span>
-            <ButtonGroup
-              value={state.assetPrivacyType}
-              options={ASSET_PRIVACY_OPTIONS}
-              onSelect={value => patch({ assetPrivacyType: value as AssetPrivacyType })}
-              groupAriaLabel="Asset privacy type"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Copy link</span>
-            <ButtonGroup
-              value={state.copyLinkPosition}
-              options={COPY_LINK_OPTIONS}
-              onSelect={value => patch({ copyLinkPosition: value as CopyLinkPosition })}
-              groupAriaLabel="Copy link position"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>External link entry</span>
-            <ButtonGroup
-              value={state.externalLinkEntry}
-              options={EXTERNAL_LINK_ENTRY_OPTIONS}
-              onSelect={value => patch({ externalLinkEntry: value as ExternalLinkEntry })}
-              groupAriaLabel="External link entry point"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Attention box</span>
-            <ButtonGroup
-              value={state.attentionBoxPlacement}
-              options={ATTENTION_BOX_OPTIONS}
-              onSelect={value =>
-                patch({ attentionBoxPlacement: value as AttentionBoxPlacement })
-              }
-              groupAriaLabel="Attention box placement"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>List</span>
-            <ButtonGroup
-              value={state.listVariant}
-              options={LIST_OPTIONS}
-              onSelect={value => patch({ listVariant: value as ListVariant })}
-              groupAriaLabel="List scroll variant"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          <div className={styles.control}>
-            <span className={styles.controlLabel}>Screen</span>
-            <ButtonGroup
-              value={String(state.screenHeight)}
-              options={SCREEN_OPTIONS}
-              onSelect={value => patch({ screenHeight: Number(value) as ScreenHeight })}
-              groupAriaLabel="Customer screen height"
-              size="xs"
-              kind="secondary"
-            />
-          </div>
-          {!isDesignVersion ? (
-            <div className={styles.control}>
-              <span className={styles.controlLabel}>View</span>
-              <ButtonGroup
-                value={state.viewMode}
-                options={VIEW_OPTIONS}
-                onSelect={value => patch({ viewMode: value as ViewMode })}
-                groupAriaLabel="Playground view mode"
-                size="xs"
-                kind="secondary"
-              />
-            </div>
-          ) : null}
+  const selectedUseCaseOption =
+    USE_CASE_DROPDOWN_OPTIONS.find(option => option.value === state.useCase) ??
+    USE_CASE_DROPDOWN_OPTIONS[0];
+
+  const controlsColumn = controlsCollapsed ? (
+    <aside className={styles.controlsColumnCollapsed} aria-label="Playground controls">
+      <IconButton
+        icon={Menu}
+        size="small"
+        kind="tertiary"
+        aria-label="Show controls"
+        aria-expanded={false}
+        onClick={() => setControlsCollapsed(false)}
+      />
+    </aside>
+  ) : (
+    <aside className={styles.controlsColumn} aria-label="Playground controls">
+      <div className={styles.controlsColumnHeader}>
+        <span className={styles.controlsColumnTitle}>Controls</span>
+        <IconButton
+          icon={NavigationChevronLeft}
+          size="small"
+          kind="tertiary"
+          aria-label="Hide controls"
+          aria-expanded={true}
+          onClick={() => setControlsCollapsed(true)}
+        />
+      </div>
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Mode</span>
+        <ButtonGroup
+          fullWidth
+          value={state.playgroundMode}
+          options={PLAYGROUND_MODE_OPTIONS}
+          onSelect={value => setPlaygroundMode(value as PlaygroundMode)}
+          groupAriaLabel="Playground mode"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      {!isDesignVersion ? (
+        <div className={styles.control}>
+          <span className={styles.controlLabel}>Use case</span>
+          <Dropdown
+            className={styles.useCaseDropdown}
+            size="small"
+            clearable={false}
+            options={USE_CASE_DROPDOWN_OPTIONS}
+            value={selectedUseCaseOption}
+            onChange={(option: { value?: string } | null) => {
+              if (!option?.value) return;
+              applyUseCaseDefaults(option.value as ShareUseCase);
+            }}
+            aria-label="Share use case"
+          />
+        </div>
+      ) : null}
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Access</span>
+        <div className={styles.accessToggles}>
+          <AccessToggle
+            label="General"
+            checked={state.showGeneralAccess}
+            onChange={value => patch({ showGeneralAccess: value })}
+          />
+          <AccessToggle
+            label="External link"
+            checked={state.showPublicLink}
+            onChange={value =>
+              patch({
+                showPublicLink: value,
+                ...(value ? { externalLinkEntry: "footer-row" as const } : {}),
+              })
+            }
+          />
+          <AccessToggle
+            label="Directory"
+            checked={state.showAddToDirectory}
+            onChange={value => patch({ showAddToDirectory: value })}
+          />
         </div>
       </div>
 
-      <div
-        className={`${styles.workspace} ${isDesignVersion ? styles.workspaceVariants : ""}`}
-      >
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Tabs</span>
+        <ButtonGroup
+          fullWidth
+          value={state.tabsMode}
+          options={TABS_OPTIONS}
+          onSelect={value => patch({ tabsMode: value as TabsMode })}
+          groupAriaLabel="Tabs variant"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Access role</span>
+        <ButtonGroup
+          fullWidth
+          value={state.generalAccessRoleMode}
+          options={GENERAL_ACCESS_ROLE_OPTIONS}
+          onSelect={value =>
+            patch({ generalAccessRoleMode: value as GeneralAccessRoleMode })
+          }
+          groupAriaLabel="General access role variant"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Asset type</span>
+        <ButtonGroup
+          fullWidth
+          value={state.assetPrivacyType}
+          options={ASSET_PRIVACY_OPTIONS}
+          onSelect={value => patch({ assetPrivacyType: value as AssetPrivacyType })}
+          groupAriaLabel="Asset privacy type"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Copy link</span>
+        <ButtonGroup
+          fullWidth
+          value={state.copyLinkPosition}
+          options={COPY_LINK_OPTIONS}
+          onSelect={value => patch({ copyLinkPosition: value as CopyLinkPosition })}
+          groupAriaLabel="Copy link position"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>External link entry</span>
+        <ButtonGroup
+          fullWidth
+          value={state.externalLinkEntry}
+          options={EXTERNAL_LINK_ENTRY_OPTIONS}
+          onSelect={value => patch({ externalLinkEntry: value as ExternalLinkEntry })}
+          groupAriaLabel="External link entry point"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Attention box</span>
+        <ButtonGroup
+          fullWidth
+          value={state.attentionBoxPlacement}
+          options={ATTENTION_BOX_OPTIONS}
+          onSelect={value =>
+            patch({ attentionBoxPlacement: value as AttentionBoxPlacement })
+          }
+          groupAriaLabel="Attention box placement"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>List</span>
+        <ButtonGroup
+          fullWidth
+          value={state.listVariant}
+          options={LIST_OPTIONS}
+          onSelect={value => patch({ listVariant: value as ListVariant })}
+          groupAriaLabel="List scroll variant"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Screen</span>
+        <ButtonGroup
+          fullWidth
+          value={String(state.screenHeight)}
+          options={SCREEN_OPTIONS}
+          onSelect={value => patch({ screenHeight: Number(value) as ScreenHeight })}
+          groupAriaLabel="Customer screen height"
+          size="xs"
+          kind="secondary"
+        />
+      </div>
+
+      {!isDesignVersion ? (
+        <div className={styles.control}>
+          <span className={styles.controlLabel}>View</span>
+          <ButtonGroup
+            fullWidth
+            value={state.viewMode}
+            options={VIEW_OPTIONS}
+            onSelect={value => patch({ viewMode: value as ViewMode })}
+            groupAriaLabel="Playground view mode"
+            size="xs"
+            kind="secondary"
+          />
+        </div>
+      ) : null}
+
+      <div className={styles.control}>
+        <span className={styles.controlLabel}>Sandbox</span>
+        <Button
+          kind="tertiary"
+          size="small"
+          className={styles.resetButton}
+          onClick={resetVariants}
+        >
+          Reset
+        </Button>
+        <AccessToggle
+          label="Screen background"
+          checked={state.showScreenBackground}
+          onChange={value => patch({ showScreenBackground: value })}
+        />
+      </div>
+    </aside>
+  );
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.workspace}>
+        {controlsColumn}
         {state.viewMode === "compare" && !isDesignVersion ? (
           <div className={styles.compareStage}>
             <div className={styles.compareColumn}>
@@ -621,66 +694,6 @@ export default function App() {
               }
             />
           </div>
-        )}
-
-        {!isDesignVersion ? (
-          <aside
-            className={styles.useCaseRail}
-            aria-label="Share use case"
-            style={state.showScreenBackground ? { height: state.screenHeight } : undefined}
-          >
-            <div className={styles.useCaseRailHeader}>
-              <span className={styles.controlLabel}>Use case</span>
-              <Button
-                kind="tertiary"
-                size="small"
-                className={styles.resetButton}
-                onClick={resetVariants}
-              >
-                Reset variants
-              </Button>
-              <AccessToggle
-                label="Screen background"
-                checked={state.showScreenBackground}
-                onChange={value => patch({ showScreenBackground: value })}
-              />
-            </div>
-            <div className={styles.useCaseList} role="listbox" aria-label="Share use case">
-              {USE_CASE_OPTIONS.map(option => {
-                const selected = option.value === state.useCase;
-                return (
-                  <Button
-                    key={option.value}
-                    kind={selected ? "secondary" : "tertiary"}
-                    size="small"
-                    className={styles.useCaseOption}
-                    aria-pressed={selected}
-                    onClick={() => applyUseCaseDefaults(option.value as ShareUseCase)}
-                  >
-                    {option.text}
-                  </Button>
-                );
-              })}
-            </div>
-          </aside>
-        ) : (
-          <aside
-            className={styles.variantsHint}
-            aria-label={`${state.playgroundMode.toUpperCase()} playground`}
-          >
-            <p className={styles.variantsHintTitle}>
-              {state.playgroundMode.toUpperCase()} playground
-            </p>
-            <p className={styles.variantsHintBody}>
-              Flip the controls above to explore layouts. Use cases are hidden here.
-              {state.playgroundMode === "v2" ? " Same starting point as V1." : ""}
-            </p>
-            <AccessToggle
-              label="Screen background"
-              checked={state.showScreenBackground}
-              onChange={value => patch({ showScreenBackground: value })}
-            />
-          </aside>
         )}
       </div>
     </div>
