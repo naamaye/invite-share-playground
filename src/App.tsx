@@ -88,14 +88,10 @@ const DESIGN_VERSION_DEFAULTS: Omit<
 };
 
 const DEFAULT_STATE: PlaygroundState = {
-  playgroundMode: "use-cases",
+  playgroundMode: "v1",
   useCase: "workspace",
-  ...variantsForUseCase("workspace"),
+  ...DESIGN_VERSION_DEFAULTS,
   listVariant: "max-no-scroll",
-  assetPrivacyType: "private",
-  copyLinkPosition: "footer",
-  externalLinkEntry: "footer-row",
-  attentionBoxPlacement: "off",
   screenHeight: 720,
   showScreenBackground: false,
   viewMode: "live",
@@ -325,11 +321,6 @@ const VIEW_OPTIONS = [
 
 const PLAYGROUND_MODE_OPTIONS = [
   {
-    value: "use-cases",
-    text: "Use cases",
-    tooltipContent: "Pick a share surface and its default variants",
-  },
-  {
     value: "v1",
     text: "V1",
     tooltipContent: "Design playground V1 — menu controls, no use-case rail",
@@ -338,6 +329,11 @@ const PLAYGROUND_MODE_OPTIONS = [
     value: "v2",
     text: "V2",
     tooltipContent: "Design playground V2 — identical to V1 for now",
+  },
+  {
+    value: "use-cases",
+    text: "Use cases",
+    tooltipContent: "Pick a share surface and its default variants",
   },
 ];
 
